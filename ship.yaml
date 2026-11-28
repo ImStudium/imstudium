@@ -1,0 +1,19 @@
+# AUVY Ship's check (imserver docs/SHIP.md, D-286), imported from .github/workflows by imserver ship import.
+# shadow: true checks beside GitHub Actions, and every gate still reads GitHub; delete the line to move onto Ship.
+# Not imported:
+#   release.yml release: deploys or publishes
+shadow: true
+env:
+  RUNNER_TEMP: /tmp
+  GITHUB_WORKSPACE: /src
+steps:
+  ci-validate:
+    run: |-
+      set -e
+      bun run validate
+      bun run docs:check
+  ci-package:
+    run: |-
+      set -e
+      bun run build && bun scripts/assemble-sdk.ts
+      bash scripts/package-smoke.sh
