@@ -6,14 +6,21 @@ shadow: true
 env:
   RUNNER_TEMP: /tmp
   GITHUB_WORKSPACE: /src
+  GITHUB_OUTPUT: /tmp/github-output
+  GITHUB_ENV: /tmp/github-env
+  GITHUB_PATH: /tmp/github-path
+  GITHUB_STEP_SUMMARY: /tmp/github-step-summary
+  CI: "true"
 steps:
   ci-validate:
     run: |-
       set -e
       bun run validate
       bun run docs:check
+    net: true
   ci-package:
     run: |-
       set -e
       bun run build && bun scripts/assemble-sdk.ts
       bash scripts/package-smoke.sh
+    net: true
