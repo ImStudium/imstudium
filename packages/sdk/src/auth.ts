@@ -1,5 +1,7 @@
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
+import { randomBytes } from "node:crypto";
 import { join } from "node:path";
+import { escapeHtml } from "./ui.js";
 import type { BrowserContext, Page } from "playwright";
 import type { SessionData } from "./types.js";
 import { getDefaultConfig, paths } from "./config.js";
@@ -607,7 +609,9 @@ export class AuthManager {
           return;
         }
         const helperUrl = `http://127.0.0.1:${addr.port}/`;
-        ctx.captureUrl = `${helperUrl}capture`;
+        const captureToken = randomBytes(16).toString("hex");
+        // A per-run secret in the path: no other web page can post a session here.
+        ctx.captureUrl = `${helperUrl}capture/${captureToken}`;
         options.onMessage?.(
           [
             "Manual login helper opened in your browser.",
@@ -648,7 +652,7 @@ export class AuthManager {
       return;
     }
 
-    if (req.method === "GET" && path === "/capture") {
+    if (req.method === "GET" && ctx.captureUrl && path === new URL(ctx.captureUrl).pathname) {
       try {
         const url = new URL(req.url || "/", "http://127.0.0.1");
         const raw = url.searchParams.get("cookie") ?? "";
@@ -823,6 +827,7 @@ export class AuthManager {
   ): Promise<string | null> {
     try {
       const res = await fetch(`${origin}/jsonapi.php/v1/users/me`, {
+        redirect: "manual",
         headers: {
           Accept: "application/vnd.api+json",
           Cookie: `${cookie.name}=${cookie.value}`,
@@ -1102,7 +1107,7 @@ function startCallbackServer(): Promise<{
       if (error) {
         res.writeHead(400, { "Content-Type": "text/html; charset=utf-8" });
         res.end(
-          `<h1>Sign-in failed</h1><p>${errorDescription || error}</p><p>Close this tab and run imstudium login again.</p>`,
+          `<h1>Sign-in failed</h1><p>${escapeHtml(errorDescription || error)}</p><p>Close this tab and run imstudium login again.</p>`,
         );
         rejectCode!(
           new ImstudiumError(

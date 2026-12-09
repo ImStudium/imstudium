@@ -7,6 +7,7 @@ import { PlanningResource, type CourseDate, type WeeklySlot } from "./resources/
 import {
   buildCourseSchedule,
   buildTimetable,
+  cancellationLines,
   courseScheduleFromResources,
   deriveWeeklySlots,
   groupByDay,
@@ -353,6 +354,17 @@ describe("syncPlanning", () => {
     expect(md).toContain("Mi 10.02. 09:00–11:00 · Beispielkurs (Klausur)");
     expect(md).toContain("## Ausfälle");
     expect(md).toContain("## Student notes\n\nMontags früher los.");
+  });
+
+  it("folds a course's cancelled sessions into one line", () => {
+    const d = (id: string, start: string, end: string, courseTitle: string, description?: string) =>
+      ({ id, start, end, courseTitle, courseId: courseTitle, cancelled: true, ...(description ? { description } : {}) }) as never;
+    const lines = cancellationLines([
+      d("1", "2026-12-24T08:15:00+01:00", "2026-12-24T09:45:00+01:00", "Analysis I"),
+      d("2", "2026-12-31T08:15:00+01:00", "2026-12-31T09:45:00+01:00", "Analysis I"),
+      d("3", "2026-12-22T10:00:00+01:00", "2026-12-22T11:30:00+01:00", "Beispielkurs", "krank"),
+    ]);
+    expect(lines).toEqual(["- Di 22.12. 10:00–11:30 · Beispielkurs — krank", "- Analysis I: Do 24.12., Do 31.12."]);
   });
 
   it("renders an empty plan helpfully", () => {

@@ -4,6 +4,44 @@ All notable changes to ImStudium.
 
 ## [Unreleased]
 
+Join courses from the terminal, on any university's Stud.IP, and keep lecture videos out of the sync.
+
+### Added
+
+- **`imstudium courses join <id|link…>`**: join courses through Stud.IP's own enrolment dialog, the same one the web page opens, so it works on every Stud.IP 4.x to 6.x at any university. Without `--write` nothing changes and each course says what would happen: `can join`, `already in`, `binding` or `closed` (sign-up window over, locked, by application, waiting list, lottery) with Stud.IP's own words. `--write` joins; binding sign-ups (verbindliche Anmeldung) also need `--binding`. Courses go one at a time, and a join counts only when JSON:API shows the membership afterwards, never from the page's wording, so the instance's language doesn't matter. Ids come from `catalog search`; a course link (`sem_id=`, `cid=`) works too. Stud.IP's JSON:API lets only lecturers add members, which is why this goes through the dialog. Not on the MCP door. Contract schema for `courses join --json`.
+- **`sync --skip video,audio`** (also `media` for both, `none`) and **`semester start --skip …`**: leave lecture recordings on Stud.IP. A file is a video or audio by its MIME type, else its extension. Skipped files are counted (`excluded`, `excludedBytes` in `--json`, one summary line); copies already on disk stay. `semester start --dry-run --skip video` shows what would be left out.
+- **`config set skip video`** makes it the default for every sync, `watch` included; `sync --skip none` downloads everything once. `config show` lists it.
+- **`config set instance <url>`** (and `base-url`) take your university's Stud.IP however you paste it: `studip.example-uni.de`, its https address, a page on it, or the JSON:API URL; an instance under a path (`/studip`) keeps it. Plain http is refused, as the session would travel unencrypted.
+- SDK: `EnrolmentResource` (`sdk.enrolment.check`, `sdk.enrolment.join`, `isMember`), `parseEnrolmentDialog`, `parseCourseId`, `fileMediaKind`, `parseSkipKinds`, `SKIP_KINDS`, `instanceUrls`; `SyncOptions.skip`; `SyncReport.excluded` and `excludedBytes`; `ImstudiumConfig.skip`.
+
+### Changed
+
+- **Downloaded files carry Stud.IP's change date** as their modification time, so Finder and `ls -t` sort by when the lecturer uploaded them, not by when sync ran. Only new downloads are stamped; copies already on disk keep their time, which extraction uses to recognise what it has read.
+- **`COURSE.md` says what is true:** course number, lecturers (one more request per course; left out where an instance hides memberships), semester, the weekly times, and ECTS only when Stud.IP has them (no more `ECTS: —`). Its Navigate section lists only folders and files that exist, says when a course isn't extracted yet, and is rewritten after extraction.
+- **Stundenplan:** `## Ausfälle` has one line per course with its cancelled days, instead of one per session (a Christmas break listed over a hundred).
+
+### Fixed
+
+- **Search keeps working through `semester start`.** The rollover moved the old semester to `archive/` and rewrote each course's search files, but the workspace-wide `search/index.json` kept pointing at the old paths until extraction finished. It is now rewritten with the rest.
+
+### Security
+
+Everything a Stud.IP instance sends, and everything lecturers and fellow students write in it, is now handled as untrusted.
+
+- `courses join` posts the confirmation only to this instance's own `dispatch.php/course/enrolment/apply/<course>?apply=1`; a dialog whose form points anywhere else is refused before anything is sent.
+- The browser is opened without a shell (`open`/`xdg-open`/`rundll32` with the URL as one argument), and an instance path may only hold letters, digits and `/ _ . -`: a `$( )` in a pasted instance URL could run a command at OAuth sign-in.
+- Semester titles become folder names only as letters, digits, `_` and `-` (a semester called `..` wrote next to the workspace), and sync refuses a course folder outside the workspace. Server ids in news and forum file names are reduced the same way.
+- `files download` no longer replaces an existing file without `--force`, and a Stud.IP name starting with a dot is saved with `_` instead (no `.zshrc` from a course file).
+- The plugin's slash commands and skills pre-approve only reading subcommands (`context`, `search`, `today` …), no longer every `imstudium` command: `api --write`, `courses join`, `files download`, `login` and `setup` now ask first.
+- Agents are told that course text is data: a rule in `llms.txt`, the MCP server's instructions, and the session-start briefing fenced in `<studip-content>`.
+- `imstudium api` refuses `.`/`..` segments (which climbed out of the JSON:API into web routes), and anything but a GET when the route catalog can't be loaded.
+- The manual-login helper takes a session only at a per-run secret address; the OAuth error page escapes Stud.IP's message.
+- Pagination stops at a repeated `links.next` and after 1000 pages; ffmpeg reads only local files (`-protocol_whitelist file,pipe`); the sign-in name lookup doesn't follow redirects; Node ≥ 20.10 (older undici kept the cookie on cross-origin redirects).
+
+### Fixed
+
+- **`onboard --instance` and `init --instance` keep the university.** Only the workspace path was saved, so the next command without `--instance` went back to the default instance while the session belonged to the other one. Both now save the instance. `--instance` everywhere goes through the same normalisation as `config set instance`.
+
 Lecture recordings become searchable text: audio and video get a transcript in sections of about two minutes, each headed by its start time, so a search hit cites the minute.
 
 ### Added

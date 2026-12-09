@@ -13,6 +13,7 @@ import {
 import type { ChangesOutput, SemesterOutput, SemesterStartOutput } from "@imstudium/contract";
 import { act, getSdk, note, output } from "../runtime.js";
 import { readChanges, runSync } from "../pipeline.js";
+import { excludedLine, parseSkipOption, SKIP_OPTION_HELP } from "./sync.js";
 import { resetCourseCache, workspaceCourse } from "../course-arg.js";
 import { courseOption, limitOption, optionalLimit, outputOption, parseSince, sinceOption, workspaceDir } from "../kit/args.js";
 import { berlinDate as fmtDate, berlinDateTime, berlinDayMonth, cell, courseLabel } from "../kit/format.js";
@@ -98,8 +99,10 @@ export function registerSemester(program: Command): void {
     .option("--extract", "Extract materials and build the search index after syncing")
     .option("--dry-run", "Show what would move and download")
     .option("--allow-empty", "Start the semester even when you have no courses in it on Stud.IP")
+    .option("--skip <kinds>", SKIP_OPTION_HELP)
     .action(
-      act(async (opts: { output?: string; semester?: string; extract?: boolean; dryRun?: boolean; allowEmpty?: boolean }) => {
+      act(async (opts: { output?: string; semester?: string; extract?: boolean; dryRun?: boolean; allowEmpty?: boolean; skip?: string }) => {
+        const skip = parseSkipOption(opts.skip);
         const sdk = await getSdk();
         const out = workspaceDir(sdk, opts);
         const all = await sdk.courses.semesters.listAll();
@@ -132,11 +135,12 @@ export function registerSemester(program: Command): void {
         for (const c of plan.conflicts) note(`  ⚠ archive/${c}/ already exists — leaving ${c}/ in place`);
 
         if (opts.dryRun) {
-          const preview = await runSync(sdk, { out, semesterId: target.id, dryRun: true, onProgress: note });
-          const dry: SemesterStartOutput = { semester: { id: target.id, title, slug }, plan, downloads: preview.report.downloaded, courses };
+          const preview = await runSync(sdk, { out, semesterId: target.id, dryRun: true, skip, onProgress: note });
+          const dry: SemesterStartOutput = { semester: { id: target.id, title, slug }, plan, downloads: preview.report.downloaded, courses, excluded: preview.report.excluded };
+          const left = excludedLine(preview.report);
           output(
             dry,
-            `Dry run: ${courses} course(s) in ${title}, ${plan.moves.length} folder(s) to archive, ${preview.report.downloaded} file(s) to download.`,
+            `Dry run: ${courses} course(s) in ${title}, ${plan.moves.length} folder(s) to archive, ${preview.report.downloaded} file(s) to download.${left ? `\n${left}` : ""}`,
           );
           return;
         }
@@ -149,6 +153,7 @@ export function registerSemester(program: Command): void {
           out,
           semesterId: target.id,
           extract: opts.extract,
+          skip,
           onProgress: note,
         });
         const ws = result.workspace;
@@ -159,6 +164,7 @@ export function registerSemester(program: Command): void {
           [
             `${title} ready in ${slug}/ — ${ws?.courses.length ?? 0} courses, ${result.report.downloaded} files downloaded${opts.extract ? `, ${result.extracted} extracted` : ""}.`,
             rolled.moved.length ? `Archived: ${rolled.moved.map((s) => `archive/${s}/`).join(", ")}` : "",
+            excludedLine(result.report),
             ...(result.report.courseErrors ?? []).map((e) => `⚠ ${e.courseTitle}: ${e.message}`),
             "",
             "Next: imstudium today · imstudium week · imstudium changes",

@@ -371,7 +371,9 @@ export async function transcribeMedia(
   const name = basename(src);
 
   const { spawn } = await import("node:child_process");
-  const ff = spawn(ffmpeg, ["-nostdin", "-v", "error", "-i", src, "-vn", "-ac", "1", "-ar", String(SAMPLE_RATE), "-f", "f32le", "pipe:1"], { stdio: ["ignore", "pipe", "pipe"] });
+  // The recording comes from Stud.IP: a playlist or concat file disguised as media
+  // must not make ffmpeg fetch anything, so only local files and the pipe.
+  const ff = spawn(ffmpeg, ["-nostdin", "-v", "error", "-protocol_whitelist", "file,pipe", "-i", src, "-vn", "-ac", "1", "-ar", String(SAMPLE_RATE), "-f", "f32le", "pipe:1"], { stdio: ["ignore", "pipe", "pipe"] });
   let stderr = "";
   ff.stderr.on("data", (d: Buffer) => {
     if (stderr.length < 4000) stderr += d.toString();

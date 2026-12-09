@@ -10,7 +10,9 @@ import {
   extractSlug,
   FFMPEG_HINT,
   findCurrentSemester,
+  formatBytes,
   ImstudiumError,
+  parseSkipKinds,
   rebuildSearchIndexes,
   resolveCourseDir,
   semesterSlug,
@@ -19,7 +21,9 @@ import {
   summarizeOcr,
   toImstudiumError,
   toolHints,
+  type SkipKind,
   type SyncPart,
+  type SyncReport,
   type StudiumWorkspace,
 } from "@imstudium/sdk";
 import type { ExtractOutput, SyncOutput } from "@imstudium/contract";
@@ -50,6 +54,26 @@ function parseInclude(value: string | undefined): SyncPart[] | undefined {
   return parts as SyncPart[];
 }
 
+/** `--skip video,audio` / `media` / `none` → kinds; undefined when the flag is absent (the saved config applies). */
+export function parseSkipOption(value: string | undefined): SkipKind[] | undefined {
+  if (value === undefined) return undefined;
+  const { kinds, unknown } = parseSkipKinds(value);
+  if (unknown.length) {
+    throw new ImstudiumError(`Unknown --skip kind: ${unknown.join(", ")}`, "BAD_ARGS", undefined, "Choose from: video, audio, media (both) or none");
+  }
+  return kinds;
+}
+
+export const SKIP_OPTION_HELP = "Leave these file kinds on Stud.IP: video, audio, media (both) or none (default: config skip)";
+
+/** "24 video/audio files left on Stud.IP (4.7 GB)" — empty when nothing was skipped. */
+export function excludedLine(report: Pick<SyncReport, "excluded" | "excludedBytes">): string {
+  const n = report.excluded ?? 0;
+  if (!n) return "";
+  const size = report.excludedBytes ? ` (${formatBytes(report.excludedBytes)})` : "";
+  return `${n} file(s) left on Stud.IP by --skip${size}`;
+}
+
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 export function registerSync(program: Command): void {
@@ -63,12 +87,13 @@ export function registerSync(program: Command): void {
     .option("--layout <mode>", "tree (mirror Stud.IP folders) or flat", "tree")
     .option("--dry-run", "List changes without downloading")
     .option("--include <items>", `Comma-separated: ${SYNC_PARTS.join(",")} (default: all)`)
+    .option("--skip <kinds>", SKIP_OPTION_HELP)
     .option("--extract", "Extract new/changed files to markdown and rebuild the search index")
     .option("--no-ocr", "With --extract: native text only, even when on-device OCR is installed")
     .option("--no-math", "With --extract: no formula recognition, even when installed (setup ocr --math)")
     .option("--no-transcribe", "With --extract: no speech recognition on this run, even when installed (setup speech); a recording's transcript.json is still rendered")
     .action(
-      act(async (opts: { output?: string; course?: string; semester?: string; layout?: string; dryRun?: boolean; include?: string; extract?: boolean; ocr?: boolean; math?: boolean; transcribe?: boolean; allSemesters?: boolean }) => {
+      act(async (opts: { output?: string; course?: string; semester?: string; layout?: string; dryRun?: boolean; include?: string; skip?: string; extract?: boolean; ocr?: boolean; math?: boolean; transcribe?: boolean; allSemesters?: boolean }) => {
         const sdk = await getSdk();
         const out = workspaceDir(sdk, opts);
         if (opts.layout && opts.layout !== "tree" && opts.layout !== "flat") {
@@ -82,6 +107,7 @@ export function registerSync(program: Command): void {
           layout: (opts.layout as "flat" | "tree") || "tree",
           dryRun: opts.dryRun,
           include: parseInclude(opts.include),
+          skip: parseSkipOption(opts.skip),
           extract: opts.extract,
           ocr: opts.ocr,
           math: opts.math,
@@ -95,6 +121,7 @@ export function registerSync(program: Command): void {
         const lines = [
           `Sync: ${report.downloaded} downloaded (${fresh} new, ${updated} updated), ${report.skipped} unchanged, ${report.failed} failed${opts.extract ? `, ${result.extracted} extracted` : ""}`,
           where ? `      ${where}` : "",
+          excludedLine(report) ? `      ${excludedLine(report)}` : "",
           opts.extract && ocrSummaryLine(result.ocr) ? `      ${ocrSummaryLine(result.ocr)}` : "",
           opts.extract && mediaSummaryLine(result.media, undefined, opts) ? `      ${mediaSummaryLine(result.media, undefined, opts)}` : "",
           await newerSemesterHint(sdk, result.workspace?.activeSemester?.slug),

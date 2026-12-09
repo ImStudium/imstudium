@@ -159,7 +159,7 @@ For any Stud.IP 5 or 6 with the JSON:API enabled:
 
 ```bash
 imstudium --instance https://studip.example.edu today                    # one command
-imstudium config set base-url https://studip.example.edu/jsonapi.php/v1  # from now on
+imstudium config set instance studip.example.edu                       # from now on (onboard --instance saves it too)
 ```
 
 Browser sign-in goes through the instance's Shibboleth login. If your university signs in some other way, use `imstudium login --manual` or `imstudium session import --cookie <value>` with your session cookie (`Seminar_Session` on Stud.IP 5, `Studip_Session` on 6.1). For OAuth, see [docs/OAUTH.md](docs/OAUTH.md). `imstudium routes` lists what your instance's API offers.

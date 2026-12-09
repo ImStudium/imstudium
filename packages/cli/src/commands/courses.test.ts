@@ -6,13 +6,13 @@ import { downloadName } from "./courses.js";
 describe("files download target", () => {
   it("keeps an ordinary name", () => {
     expect(downloadName("Blatt 1.pdf", "id")).toBe("Blatt 1.pdf");
-    expect(downloadName(".latexmkrc", "id")).toBe(".latexmkrc");
+    expect(downloadName(".latexmkrc", "id")).toBe("_latexmkrc");
   });
 
   it("never writes outside the current folder", () => {
-    expect(downloadName("../../.bashrc", "id")).toBe(".._.._.bashrc");
+    expect(downloadName("../../.bashrc", "id")).toBe("__.._.bashrc");
     expect(downloadName("/etc/passwd", "id")).toBe("_etc_passwd");
-    expect(downloadName("..\\..\\x.ps1", "id")).toBe(".._.._x.ps1");
+    expect(downloadName("..\\..\\x.ps1", "id")).toBe("__.._x.ps1");
     expect(downloadName("..", "id")).toBe("_");
     expect(downloadName(" . ", "id")).toBe("_");
   });

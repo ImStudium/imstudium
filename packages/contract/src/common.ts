@@ -236,6 +236,8 @@ export const SyncReport = z.object({
   skipped: z.number().int(),
   failed: z.number().int(),
   bytes: z.number(),
+  excluded: z.number().int().optional().describe("Files left on Stud.IP because their kind is skipped (sync --skip, config skip)"),
+  excludedBytes: z.number().optional().describe("Their size as Stud.IP reports it"),
   errors: z.array(z.object({ fileRefId: z.string(), message: z.string() })),
   courseErrors: z.array(z.object({ courseId: z.string(), courseTitle: z.string(), message: z.string() })).optional(),
 });

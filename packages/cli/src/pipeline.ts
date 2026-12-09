@@ -18,6 +18,7 @@ import {
   type CwTask,
   type MediaSummary,
   type OcrSummary,
+  type SkipKind,
   type SyncPart,
   type CourseWithSemester,
   type SemesterResource,
@@ -45,6 +46,8 @@ export interface RunSyncOptions {
   /** false: no speech recognition (sync --no-transcribe); a recording's transcript.json is still rendered. */
   transcribe?: boolean;
   include?: SyncPart[];
+  /** File kinds to leave on Stud.IP; undefined = the saved `config set skip …` (default: none). */
+  skip?: SkipKind[];
   onProgress?: (message: string) => void;
 }
 
@@ -83,7 +86,7 @@ export interface RunSyncResult {
 }
 
 function emptyReport(): SyncReport {
-  return { downloaded: 0, skipped: 0, failed: 0, bytes: 0, errors: [], files: [], courseErrors: [] };
+  return { downloaded: 0, skipped: 0, failed: 0, bytes: 0, excluded: 0, excludedBytes: 0, errors: [], files: [], courseErrors: [] };
 }
 
 function mergeReport(into: SyncReport, from: SyncReport): void {
@@ -91,6 +94,8 @@ function mergeReport(into: SyncReport, from: SyncReport): void {
   into.skipped += from.skipped;
   into.failed += from.failed;
   into.bytes += from.bytes;
+  into.excluded = (into.excluded ?? 0) + (from.excluded ?? 0);
+  into.excludedBytes = (into.excludedBytes ?? 0) + (from.excludedBytes ?? 0);
   into.errors.push(...from.errors);
   into.files.push(...from.files);
   into.courseErrors = [...(into.courseErrors ?? []), ...(from.courseErrors ?? [])];
@@ -141,6 +146,7 @@ export async function runSync(sdk: Sdk, opts: RunSyncOptions): Promise<RunSyncRe
   const result: RunSyncResult = { report: emptyReport(), semesters: [], extracted: 0, ocr: summarizeOcr([]), media: summarizeMedia([]), changes: [], tasks: [] };
   const include = opts.include ?? DEFAULT_INCLUDE;
   const layout = opts.layout ?? "tree";
+  const skip = opts.skip ?? sdk.config.skip ?? [];
   const origin = sdk.config.instanceOrigin;
 
   if (opts.allSemesters) {
@@ -168,6 +174,7 @@ export async function runSync(sdk: Sdk, opts: RunSyncOptions): Promise<RunSyncRe
         dryRun: opts.dryRun,
         include: isCurrent ? include : include.filter((i) => i !== "calendar"),
         semesterId: semester.id,
+        skip,
         folderForCourse: () => folder,
         courseFilter: (c) => idSet.has(c.id) && (matchesCourse(opts.course)?.(c) ?? true),
       });
@@ -198,6 +205,7 @@ export async function runSync(sdk: Sdk, opts: RunSyncOptions): Promise<RunSyncRe
       include,
       semesterId: opts.semesterId,
       semesterLabel: opts.semesterLabel,
+      skip,
       courseFilter: wanted
         ? (c) => {
             const hit = wanted(c);

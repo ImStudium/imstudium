@@ -2,6 +2,7 @@ import { createRequire } from "node:module";
 import { StudIpClient } from "./client.js";
 import { AuthManager } from "./auth.js";
 import { SyncEngine } from "./sync.js";
+import { EnrolmentResource } from "./resources/enrolment.js";
 import { StudiumBuilder } from "./studium.js";
 import { Extractor } from "./extract.js";
 import { CoursesResource, DiscoveryResource, ScheduleResource } from "./resources/courses.js";
@@ -41,7 +42,7 @@ export {
 export { failureReason, isAuthError, isOfflineError } from "./resources/attrs.js";
 
 // ── Config and paths ─────────────────────────────────────────────────────────
-export { paths, getDefaultConfig, loadConfig, saveConfig, expandPath, slugify } from "./config.js";
+export { paths, getDefaultConfig, loadConfig, saveConfig, expandPath, slugify, instanceUrls } from "./config.js";
 
 // ── Client and JSON:API ──────────────────────────────────────────────────────
 export { StudIpClient, type StudIpClientOptions, type JsonApiQuery, type PageResult } from "./client.js";
@@ -87,7 +88,17 @@ export {
 } from "./rollover.js";
 
 // ── Sync and the Studium workspace ───────────────────────────────────────────
-export { SyncEngine, type SyncPart, type SyncOptions } from "./sync.js";
+export { SyncEngine, type SyncPart, type SyncOptions, type SkipKind, SKIP_KINDS, fileMediaKind, parseSkipKinds } from "./sync.js";
+export {
+  EnrolmentResource,
+  enrolmentPostTarget,
+  parseCourseId,
+  parseEnrolmentDialog,
+  type EnrolmentCheck,
+  type EnrolmentDialog,
+  type EnrolmentResult,
+  type EnrolmentState,
+} from "./resources/enrolment.js";
 export { StudiumBuilder, normalizeStudiumWorkspace } from "./studium.js";
 export { pickCourse, resolveCourseDir, resolveCourseQuery, resolveWorkspaceCourse, type CourseCandidate } from "./workspace-path.js";
 export { ensureMigrated, archiveLegacyConfigDir, convertLegacyManifest, legacyPaths, type MigrationResult } from "./migrate.js";
@@ -360,6 +371,7 @@ export interface ImstudiumSdk {
   catalog: CatalogResource;
   people: PeopleResource;
   consultations: ConsultationsResource;
+  enrolment: EnrolmentResource;
   discovery: DiscoveryResource;
   sync: SyncEngine;
   studium: StudiumBuilder;
@@ -427,6 +439,7 @@ export async function createSdk(
     catalog: new CatalogResource(client),
     people: new PeopleResource(client),
     consultations: new ConsultationsResource(client),
+    enrolment: new EnrolmentResource(client, config.instanceOrigin),
     discovery: new DiscoveryResource(client),
     sync: new SyncEngine(client),
     studium: new StudiumBuilder(client),

@@ -18,6 +18,7 @@ DiscoveryResource
 ERROR_CODES
 EXIT_CODES
 EXTRACTION_LIMITS_FOR_AGENTS
+EnrolmentResource
 Extractor
 FFMPEG_HINT
 FORMULAS_HEADING
@@ -43,6 +44,7 @@ PeopleResource
 PlanningResource
 READING_FACTORS
 SDK_VERSION
+SKIP_KINDS
 SPEECH_ENGINE
 SPEECH_MODEL
 SPEECH_PLATFORMS
@@ -101,6 +103,7 @@ detectImportFormat
 detectTools
 displayName
 encodePng
+enrolmentPostTarget
 ensureMigrated
 excerpt
 expandIcs
@@ -110,6 +113,7 @@ extractSlug
 failureReason
 fetchRouteCatalog
 fetchStyle
+fileMediaKind
 findCurrentSemester
 findDois
 findFfmpeg
@@ -136,6 +140,7 @@ imagesToPdf
 installMathRuntime
 installOcrRuntime
 installSpeechRuntime
+instanceUrls
 isAuthError
 isChromeRunning
 isDateKey
@@ -173,14 +178,17 @@ parseAbgabe
 parseActivityTypes
 parseArbeitTyp
 parseBibtex
+parseCourseId
 parseCslDate
 parseDateKey
+parseEnrolmentDialog
 parseFrontmatter
 parseIcs
 parseIdentifier
 parseLibrary
 parseNameList
 parsePageRef
+parseSkipKinds
 parseUmfang
 paths
 pickCourse

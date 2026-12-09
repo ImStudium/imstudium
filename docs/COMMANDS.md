@@ -623,6 +623,7 @@ imstudium files download <fileRefId> [options]
 | Option | |
 |---|---|
 | `-o, --output <path>` | Output file path (a write destination, not the workspace) |
+| `--force` | Overwrite a file that is already there |
 
 ### `imstudium courses`
 
@@ -656,6 +657,32 @@ imstudium courses show <course>
 | Argument | |
 |---|---|
 | `<course>` |  |
+
+#### `imstudium courses join`
+
+Join courses on Stud.IP (needs --write) — ids or course links from imstudium catalog search
+
+```
+imstudium courses join <courses...> [options]
+```
+
+| Argument | |
+|---|---|
+| `<courses...>` |  |
+
+| Option | |
+|---|---|
+| `--write` | Actually join; without it nothing changes and you see what would happen |
+| `--binding` | Also confirm binding sign-ups (verbindliche Anmeldung) |
+
+**`--json`** — full JSON Schema: `imstudium schema courses join`
+
+| Key | Type | |
+|---|---|---|
+| `write` | boolean | false: nothing changed, the results say what --write would do |
+| `joined` | integer |  |
+| `results` | object[] |  |
+| `schemaVersion` | "1" |  |
 
 ### `imstudium studium`
 
@@ -1547,6 +1574,7 @@ imstudium semester start [options]
 | `--extract` | Extract materials and build the search index after syncing |
 | `--dry-run` | Show what would move and download |
 | `--allow-empty` | Start the semester even when you have no courses in it on Stud.IP |
+| `--skip <kinds>` | Leave these file kinds on Stud.IP: video, audio, media (both) or none (default: config skip) |
 
 **`--json`** — full JSON Schema: `imstudium schema semester start`
 
@@ -1568,6 +1596,7 @@ Shape 2 of 2:
 | `plan` | object |  |
 | `downloads` | integer |  |
 | `courses`? | integer | Your courses in the target semester |
+| `excluded`? | integer | Files --skip (or config skip) would leave on Stud.IP |
 | `schemaVersion` | "1" |  |
 
 ### `imstudium sync`
@@ -1587,6 +1616,7 @@ imstudium sync [options]
 | `--layout <mode>` | tree (mirror Stud.IP folders) or flat (default: `tree`) |
 | `--dry-run` | List changes without downloading |
 | `--include <items>` | Comma-separated: calendar,wiki,news,forum,courseware,tasks (default: all) |
+| `--skip <kinds>` | Leave these file kinds on Stud.IP: video, audio, media (both) or none (default: config skip) |
 | `--extract` | Extract new/changed files to markdown and rebuild the search index |
 | `--no-ocr` | With --extract: native text only, even when on-device OCR is installed |
 | `--no-math` | With --extract: no formula recognition, even when installed (setup ocr --math) |
@@ -1600,6 +1630,8 @@ imstudium sync [options]
 | `skipped` | integer |  |
 | `failed` | integer |  |
 | `bytes` | number |  |
+| `excluded`? | integer | Files left on Stud.IP because their kind is skipped (sync --skip, config skip) |
+| `excludedBytes`? | number | Their size as Stud.IP reports it |
 | `errors` | object[] |  |
 | `courseErrors`? | object[] |  |
 | `semesters` | object[] |  |
@@ -2029,7 +2061,7 @@ imstudium config show
 
 #### `imstudium config set`
 
-Set a key: base-url | workspace
+Set a key: instance | base-url | workspace | skip
 
 ```
 imstudium config set <key> <value>

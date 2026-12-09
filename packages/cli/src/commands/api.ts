@@ -98,9 +98,17 @@ export function registerApi(program: Command): void {
           const sdk = await getSdk();
           const method = opts.method.toUpperCase();
           const path = await expandMe(sdk, rawPath.startsWith("/") ? rawPath : `/${rawPath}`);
+          // A JSON:API path never needs "." or ".." segments; with them the URL parser climbs
+          // out of /jsonapi.php/v1 and the cookie-bearing request reaches web routes (logout.php …).
+          if (/(^|\/)(\.|%2e){1,2}(\/|$|\?)/i.test(path.split("?")[0]!) || /%2f|\\/i.test(path.split("?")[0]!)) {
+            throw new ImstudiumError(`Not a JSON:API path: ${rawPath}`, "BAD_ARGS", undefined, "Paths look like /courses/<id>/news — see imstudium routes");
+          }
 
           const catalog = await loadRouteCatalog(sdk.config.instanceOrigin);
           const route = catalog ? matchRoute(catalog, path, method) : null;
+          if (!catalog && (method !== "GET" || opts.write)) {
+            throw new ImstudiumError("The route catalog could not be loaded, so a write can't be checked against it", "NETWORK", undefined, "Retry when Stud.IP is reachable: imstudium routes --refresh");
+          }
           if (catalog && !route) {
             const near = searchRoutes(catalog, path.split("/").filter(Boolean)[0]).slice(0, 8);
             throw new ImstudiumError(

@@ -1,6 +1,10 @@
+import { existsSync } from "node:fs";
 import type { Command } from "commander";
-import { formatFileTree, ImstudiumError } from "@imstudium/sdk";
-import { act, getSdk, output } from "../runtime.js";
+import { formatFileTree, ImstudiumError, parseCourseId, type EnrolmentResult } from "@imstudium/sdk";
+import type { CoursesJoinOutput } from "@imstudium/contract";
+import { act, getSdk, note, output } from "../runtime.js";
+import { meId } from "../me.js";
+import { resetCourseCache } from "../course-arg.js";
 import { resolveCourse } from "../course-arg.js";
 import { parseLimit } from "../kit/args.js";
 import { table } from "../kit/format.js";
@@ -14,7 +18,8 @@ import { semesterSyncOptions } from "./workspace.js";
 export function downloadName(name: string | undefined, fallback: string): string {
   const cleaned = (name ?? "").replace(/[<>:"/\\|?*\u0000-\u001f]/g, "_").trim();
   if (!cleaned) return fallback;
-  return /^\.+$/.test(cleaned) ? "_" : cleaned;
+  // A leading dot would make a hidden file (.zshrc, .npmrc) that shells and tools load.
+  return /^\.+$/.test(cleaned) ? "_" : cleaned.replace(/^\.+/, "_");
 }
 
 export function registerCourses(program: Command): void {
@@ -81,6 +86,46 @@ export function registerCourses(program: Command): void {
       }),
     );
 
+  courses
+    .command("join <courses...>")
+    .description("Join courses on Stud.IP (needs --write) — ids or course links from imstudium catalog search")
+    .option("--write", "Actually join; without it nothing changes and you see what would happen")
+    .option("--binding", "Also confirm binding sign-ups (verbindliche Anmeldung)")
+    .action(
+      act(async (inputs: string[], opts: { write?: boolean; binding?: boolean }) => {
+        const ids = inputs.map((raw) => {
+          const id = parseCourseId(raw);
+          if (!id) throw new ImstudiumError(`Not a Stud.IP course id or course link: ${raw}`, "BAD_ARGS", undefined, "Ids come from imstudium catalog search; a course URL with sem_id=… or cid=… works too");
+          return id;
+        });
+        const sdk = await getSdk();
+        const userId = await meId(sdk);
+        const results: EnrolmentResult[] = [];
+        // One course at a time: each join is its own confirmed request, and Stud.IP mails a notice per course.
+        for (const id of [...new Set(ids)]) {
+          const r = opts.write
+            ? await sdk.enrolment.join(id, userId, { binding: opts.binding })
+            : { ...(await sdk.enrolment.check(id, userId)), joined: false };
+          results.push(r);
+          note(`${joinVerb(r, !!opts.write, !!opts.binding)}  ${r.title ?? r.courseId}`);
+        }
+        if (opts.write && results.some((r) => r.joined)) resetCourseCache();
+        const joined = results.filter((r) => r.joined).length;
+        const payload: CoursesJoinOutput = { write: !!opts.write, joined, results };
+        const open = results.filter((r) => r.state === "open" || (r.state === "binding" && opts.binding)).length;
+        output(
+          payload,
+          [
+            ...results.map((r) => `  ${joinVerb(r, !!opts.write, !!opts.binding).padEnd(16)} ${r.title ?? r.courseId}${r.message ? `\n                 ${r.message.slice(0, 160)}` : ""}`),
+            "",
+            opts.write
+              ? `Joined ${joined} of ${results.length}. Next: imstudium semester start (new semester) or imstudium sync`
+              : `Nothing changed. ${open} can be joined: add --write${results.some((r) => r.state === "binding") && !opts.binding ? " (binding sign-ups also need --binding)" : ""}`,
+          ].join("\n"),
+        );
+      }),
+    );
+
   const files = program.command("files").description("Course files: folder tree and single downloads");
 
   files
@@ -108,14 +153,33 @@ export function registerCourses(program: Command): void {
     .command("download <fileRefId>")
     .description("Download a single file (writes to -o or the file's own name)")
     .option("-o, --output <path>", "Output file path (a write destination, not the workspace)")
+    .option("--force", "Overwrite a file that is already there")
     .action(
-      act(async (fileRefId: string, opts: { output?: string }) => {
+      act(async (fileRefId: string, opts: { output?: string; force?: boolean }) => {
         const sdk = await getSdk();
         const meta = await sdk.files.getFileRef(fileRefId);
         const dest = opts.output || downloadName(meta.attributes?.name, fileRefId);
         if (!dest) throw new ImstudiumError("No output path", "BAD_ARGS");
+        // Never replace an existing file unasked: a steered agent could otherwise overwrite ~/.zshrc and the like.
+        if (!opts.force && existsSync(dest)) {
+          throw new ImstudiumError(`${dest} already exists`, "BAD_ARGS", undefined, "Pick another -o path, or add --force to overwrite it");
+        }
         const bytes = await sdk.files.downloadFileRef(fileRefId, dest);
         output({ path: dest, bytes }, `Downloaded ${dest} (${bytes} bytes)`);
       }),
     );
+}
+
+function joinVerb(r: EnrolmentResult, write: boolean, binding = false): string {
+  if (r.joined) return "joined";
+  switch (r.state) {
+    case "member":
+      return "already in";
+    case "open":
+      return write ? "not joined" : "can join";
+    case "binding":
+      return write ? (binding ? "not joined" : "binding: skipped") : "binding";
+    case "closed":
+      return "closed";
+  }
 }

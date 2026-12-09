@@ -22,8 +22,18 @@ export type CourseWithSemester = JsonApiResource<"courses"> & {
   >;
 };
 
+/**
+ * The folder name of a semester: "WS 2026/27" → "WS2026-27". The title comes
+ * from the instance, so it is reduced to letters, digits, `_` and `-`: a
+ * title like ".." or "a\\b" never becomes a path.
+ */
 export function semesterSlug(title: string): string {
-  return title.replace(/\s+/g, "").replace(/\//g, "-");
+  const slug = title
+    .replace(/\s+/g, "")
+    .replace(/[^\p{L}\p{N}_-]+/gu, "-")
+    .replace(/-{2,}/g, "-")
+    .replace(/^-+|-+$/g, "");
+  return slug || "semester";
 }
 
 export function semesterIdFromRelationships(

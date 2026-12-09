@@ -1,6 +1,7 @@
 import { apiPath } from "../client.js";
 import { join } from "node:path";
 import type { StudIpClient } from "../client.js";
+import { idPart } from "../config.js";
 import { attr, htmlToText, Included, relId } from "../jsonapi.js";
 import type { JsonApiResource } from "../types.js";
 import {
@@ -269,8 +270,8 @@ export function planForumPaths(forum: Pick<CourseForum, "topics" | "discussions"
   const topicDir = new Map<string, string>();
   const usedTopicDirs = new Set<string>();
   for (const t of [...forum.topics].sort((a, b) => a.position - b.position || a.id.localeCompare(b.id))) {
-    let dir = titleSlug(t.name, `topic-${t.id.slice(0, 6)}`);
-    if (usedTopicDirs.has(dir)) dir = `${dir}-${t.id.slice(0, 6)}`;
+    let dir = titleSlug(t.name, `topic-${idPart(t.id, 6)}`);
+    if (usedTopicDirs.has(dir)) dir = `${dir}-${idPart(t.id, 6)}`;
     usedTopicDirs.add(dir);
     topicDir.set(t.id, dir);
   }
@@ -282,13 +283,13 @@ export function planForumPaths(forum: Pick<CourseForum, "topics" | "discussions"
     if (!dir) {
       dir = titleSlug(d.topicName ?? "", "general");
       if (d.topicId) {
-        if (usedTopicDirs.has(dir)) dir = `${dir}-${d.topicId.slice(0, 6)}`;
+        if (usedTopicDirs.has(dir)) dir = `${dir}-${idPart(d.topicId, 6)}`;
         topicDir.set(d.topicId, dir);
         usedTopicDirs.add(dir);
       }
     }
-    let rel = `${dir}/${titleSlug(d.title, d.id.slice(0, 8))}.md`;
-    if (used.has(rel)) rel = rel.replace(/\.md$/, `-${d.id.slice(0, 6)}.md`);
+    let rel = `${dir}/${titleSlug(d.title, idPart(d.id, 8))}.md`;
+    if (used.has(rel)) rel = rel.replace(/\.md$/, `-${idPart(d.id, 6)}.md`);
     used.add(rel);
     out.push({ discussion: d, rel });
   }

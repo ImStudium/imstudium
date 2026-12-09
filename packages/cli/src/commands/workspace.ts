@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { Command } from "commander";
-import { ImstudiumError, type StudiumExamDate, type StudiumWorkspace } from "@imstudium/sdk";
+import { ImstudiumError, instanceUrls, type StudiumExamDate, type StudiumWorkspace } from "@imstudium/sdk";
 import type { KlausurenOutput } from "@imstudium/contract";
 import { runOnboardFlow } from "../onboard-flow.js";
 import { runSync, writeEchoSnapshot } from "../pipeline.js";
@@ -88,7 +88,8 @@ export function registerWorkspace(program: Command): void {
           if (opts.yes && !session) throw new ImstudiumError("Not logged in.", "AUTH_REQUIRED", undefined, "Run: imstudium login");
           await runLogin(sdk, { chromeProfile: opts.chromeProfile });
         }
-        await sdk.saveConfig({ workspacePath: out });
+        // --instance picks the university for good, like onboard.
+        await sdk.saveConfig({ workspacePath: out, ...(globalOpts.instance ? instanceUrls(globalOpts.instance) : {}) });
         const result = await runSync(sdk, { out, ...(await workspaceSyncOptions(sdk, out, {})), extract: opts.extract, onProgress: note });
         const workspace = result.workspace!;
         const { files: _files, ...report } = result.report;

@@ -37,8 +37,14 @@ describe("MCP CLI door", () => {
     expect(checkArgs(["setup", "mcp"])).toMatch(/Not available/);
     expect(checkArgs(["config", "set", "instanceOrigin", "https://a.example"])).toMatch(/Not available/);
     expect(checkArgs(["semester", "start"])).toMatch(/terminal/);
+    // Joining courses writes to Stud.IP: never over MCP, not even the dry check.
+    expect(checkArgs(["courses", "join", "0123456789abcdef0123456789abcdef"])).toMatch(/Not available/);
+    expect(checkArgs(["courses", "join", "0123456789abcdef0123456789abcdef", "--write"])).not.toBeNull();
     expect(checkArgs(["sync"])).toMatch(/Not available/);
     expect(checkArgs([])).toMatch(/Not available/);
+    // Joining courses writes to Stud.IP: never over MCP, not even the dry check.
+    expect(checkArgs(["courses", "join", "0123456789abcdef0123456789abcdef"])).toMatch(/Not available/);
+    expect(checkArgs(["courses", "join", "0123456789abcdef0123456789abcdef", "--write"])).not.toBeNull();
   });
 
   it("blocks every attached, = and combined form", () => {

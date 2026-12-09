@@ -215,11 +215,15 @@ export interface SyncReport {
   skipped: number;
   failed: number;
   bytes: number;
+  /** Files left on Stud.IP because their kind is in `skip` (video, audio). */
+  excluded?: number;
+  /** Their size as Stud.IP reports it. */
+  excludedBytes?: number;
   errors: Array<{ fileRefId: string; message: string }>;
   files: Array<{
     fileRefId: string;
     path: string;
-    action: "download" | "skip" | "fail";
+    action: "download" | "skip" | "fail" | "exclude";
     /** For downloads: first time seen, or a newer version of a known file. */
     change?: "new" | "updated";
     courseId?: string;
@@ -242,6 +246,8 @@ export interface ImstudiumConfig {
   semesterId?: string;
   /** Your own course shortcuts, e.g. { "nlp": "natural language processing" }. */
   courseAliases?: Record<string, string>;
+  /** File kinds every sync leaves on Stud.IP (`config set skip video`); `sync --skip` overrides per run. */
+  skip?: Array<"video" | "audio">;
   user?: { id: string; name: string };
 }
 

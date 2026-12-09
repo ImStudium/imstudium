@@ -437,6 +437,7 @@ Download a single file (writes to -o or the file's own name)
 
 Options:
   -o, --output <path>  Output file path (a write destination, not the workspace)
+  --force              Overwrite a file that is already there
   -h, --help           display help for command
 
 ### imstudium courses
@@ -445,12 +446,14 @@ Usage: imstudium courses [options] [command]
 Your enrolled courses (live from Stud.IP)
 
 Options:
-  -h, --help      display help for command
+  -h, --help                   display help for command
 
 Commands:
-  list [options]  List my courses (current semester by default)
-  show <course>   One course in detail (title fragment, shortcut, slug or id)
-  help [command]  display help for command
+  list [options]               List my courses (current semester by default)
+  show <course>                One course in detail (title fragment, shortcut, slug or id)
+  join [options] <courses...>  Join courses on Stud.IP (needs --write) — ids or course links from
+                               imstudium catalog search
+  help [command]               display help for command
 
 ### imstudium courses list
 Usage: imstudium courses list [options]
@@ -468,6 +471,16 @@ Usage: imstudium courses show [options] <course>
 One course in detail (title fragment, shortcut, slug or id)
 
 Options:
+  -h, --help  display help for command
+
+### imstudium courses join
+Usage: imstudium courses join [options] <courses...>
+
+Join courses on Stud.IP (needs --write) — ids or course links from imstudium catalog search
+
+Options:
+  --write     Actually join; without it nothing changes and you see what would happen
+  --binding   Also confirm binding sign-ups (verbindliche Anmeldung)
   -h, --help  display help for command
 
 ### imstudium studium
@@ -1169,6 +1182,8 @@ Options:
   --extract           Extract materials and build the search index after syncing
   --dry-run           Show what would move and download
   --allow-empty       Start the semester even when you have no courses in it on Stud.IP
+  --skip <kinds>      Leave these file kinds on Stud.IP: video, audio, media (both) or none
+                      (default: config skip)
   -h, --help          display help for command
 
 ### imstudium sync
@@ -1184,6 +1199,8 @@ Options:
   --layout <mode>     tree (mirror Stud.IP folders) or flat (default: "tree")
   --dry-run           List changes without downloading
   --include <items>   Comma-separated: calendar,wiki,news,forum,courseware,tasks (default: all)
+  --skip <kinds>      Leave these file kinds on Stud.IP: video, audio, media (both) or none
+                      (default: config skip)
   --extract           Extract new/changed files to markdown and rebuild the search index
   --no-ocr            With --extract: native text only, even when on-device OCR is installed
   --no-math           With --extract: no formula recognition, even when installed (setup ocr --math)
@@ -1507,7 +1524,7 @@ Options:
 
 Commands:
   show               Effective configuration (file + environment + flags)
-  set <key> <value>  Set a key: base-url | workspace
+  set <key> <value>  Set a key: instance | base-url | workspace | skip
   help [command]     display help for command
 
 ### imstudium config show
@@ -1521,7 +1538,7 @@ Options:
 ### imstudium config set
 Usage: imstudium config set [options] <key> <value>
 
-Set a key: base-url | workspace
+Set a key: instance | base-url | workspace | skip
 
 Options:
   -h, --help  display help for command

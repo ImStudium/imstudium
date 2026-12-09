@@ -74,13 +74,22 @@ export function parseSeminarSessionCookie(input: string): string {
   return parseSessionCookie(input).value;
 }
 
+/**
+ * Open `url` in the default browser without a shell: the URL is one argument,
+ * so `$( )`, quotes or `&` in it (an instance path, an OAuth parameter) are
+ * never run as commands. Only http(s) URLs are opened.
+ */
 export async function openInSystemBrowser(url: string): Promise<void> {
-  const { exec } = await import("node:child_process");
-  const cmd =
+  const parsed = new URL(url);
+  if (parsed.protocol !== "https:" && parsed.protocol !== "http:") throw new Error(`Refusing to open ${parsed.protocol} URL`);
+  const { spawn } = await import("node:child_process");
+  const [cmd, args] =
     process.platform === "darwin"
-      ? `open "${url}"`
+      ? ["open", [parsed.href]]
       : process.platform === "win32"
-        ? `start "" "${url}"`
-        : `xdg-open "${url}"`;
-  exec(cmd);
+        ? ["rundll32", ["url.dll,FileProtocolHandler", parsed.href]]
+        : ["xdg-open", [parsed.href]];
+  const child = spawn(cmd, args as string[], { stdio: "ignore", detached: true, shell: false });
+  child.on("error", () => undefined);
+  child.unref();
 }

@@ -67,7 +67,7 @@
     "@typescript/native": "npm:typescript@7.0.2"
   },
   "engines": {
-    "node": ">=20"
+    "node": ">=20.10"
   },
   "publishConfig": {
     "access": "public",

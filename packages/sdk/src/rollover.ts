@@ -67,6 +67,18 @@ export function rewriteRelativeRefs(text: string, slug: string): string {
   return text.replace(new RegExp(`("(?:${keys})"\\s*:\\s*")${escaped}/`, "g"), `$1archive/${slug}/`);
 }
 
+async function rewriteFile(file: string, slug: string): Promise<number> {
+  try {
+    const before = await readFile(file, "utf-8");
+    const after = rewriteRelativeRefs(before, slug);
+    if (after === before) return 0;
+    await writeFile(file, after);
+    return 1;
+  } catch {
+    return 0;
+  }
+}
+
 async function rewriteSearchFiles(dir: string, slug: string): Promise<number> {
   let count = 0;
   let courses: string[] = [];
@@ -156,6 +168,9 @@ export async function applyRollover(
     await rename(move.from, move.to);
     result.moved.push(move.slug);
     result.corpusFilesRewritten += await rewriteSearchFiles(move.to, move.slug);
+    // The workspace-wide index lists every course's corpus: point it at the archive too,
+    // so search keeps working until the next sync --extract rebuilds it.
+    result.corpusFilesRewritten += await rewriteFile(join(plan.workspacePath, "search", "index.json"), move.slug);
     await snapshotOverview(plan.workspacePath, move);
   }
   result.syncStateRewritten = await rewriteSyncState(

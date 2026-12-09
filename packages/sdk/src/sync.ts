@@ -1,4 +1,4 @@
-import { readFile, realpath, rename, writeFile } from "node:fs/promises";
+import { readFile, realpath, rename, utimes, writeFile } from "node:fs/promises";
 import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import type { StudIpClient } from "./client.js";
 import { CoursesResource } from "./resources/courses.js";
@@ -9,6 +9,46 @@ import { semesterFolderSlug } from "./workspace-path.js";
 import type { SyncReport, SyncState, SyncStateEntry } from "./types.js";
 
 export type SyncPart = "calendar" | "wiki" | "news" | "forum" | "courseware" | "tasks";
+
+/** File kinds a sync can leave on Stud.IP (`sync --skip video,audio`, `config set skip video`). */
+export type SkipKind = "video" | "audio";
+export const SKIP_KINDS: readonly SkipKind[] = ["video", "audio"];
+
+const KIND_EXTENSIONS: Record<SkipKind, readonly string[]> = {
+  video: ["mp4", "m4v", "mov", "mkv", "webm", "avi", "wmv", "flv", "mpg", "mpeg", "m2ts", "mts", "3gp", "ogv"],
+  audio: ["mp3", "m4a", "aac", "wav", "flac", "ogg", "oga", "opus", "wma", "aiff", "aif"],
+};
+
+/** "video" or "audio" by MIME type first, then by extension; null for everything else. */
+export function fileMediaKind(name: string, mimeType?: unknown): SkipKind | null {
+  if (typeof mimeType === "string") {
+    if (mimeType.startsWith("video/")) return "video";
+    if (mimeType.startsWith("audio/")) return "audio";
+  }
+  const ext = /\.([a-z0-9]+)$/i.exec(name)?.[1]?.toLowerCase();
+  if (!ext) return null;
+  for (const kind of SKIP_KINDS) if (KIND_EXTENSIONS[kind].includes(ext)) return kind;
+  return null;
+}
+
+/**
+ * `video,audio`, `media` (both) or `none` → kinds; an unknown word is null so the
+ * caller can say which one. Empty input means nothing is skipped.
+ */
+export function parseSkipKinds(input: string | readonly string[] | undefined): { kinds: SkipKind[]; unknown: string[] } {
+  const words = (Array.isArray(input) ? input : String(input ?? "").split(","))
+    .map((w) => w.trim().toLowerCase())
+    .filter(Boolean);
+  const kinds = new Set<SkipKind>();
+  const unknown: string[] = [];
+  for (const w of words) {
+    if (w === "none") continue;
+    if (w === "media") SKIP_KINDS.forEach((k) => kinds.add(k));
+    else if ((SKIP_KINDS as readonly string[]).includes(w)) kinds.add(w as SkipKind);
+    else unknown.push(w);
+  }
+  return { kinds: SKIP_KINDS.filter((k) => kinds.has(k)), unknown };
+}
 
 export interface SyncOptions {
   outputDir: string;
@@ -29,6 +69,8 @@ export interface SyncOptions {
    * Default: the resolved semester's slug for every course.
    */
   folderForCourse?: (course: { id: string; title: string; startSemesterId?: string }) => string;
+  /** Leave these kinds on Stud.IP: not downloaded, counted as `excluded`. Copies already on disk stay. */
+  skip?: readonly SkipKind[];
 }
 
 export class SyncEngine {
@@ -63,9 +105,12 @@ export class SyncEngine {
       skipped: 0,
       failed: 0,
       bytes: 0,
+      excluded: 0,
+      excludedBytes: 0,
       errors: [],
       files: [],
     };
+    const skip = new Set(options.skip ?? []);
 
     const state = await this.loadState();
     const me = await this.courses.getMe();
@@ -116,6 +161,11 @@ export class SyncEngine {
           })
         : semesterFolder;
       const courseDir = join(options.outputDir, folder, courseSlug);
+      // Folder names come from the instance (semester titles): never outside the workspace.
+      if (!isInside(options.outputDir, courseDir)) {
+        (report.courseErrors ??= []).push({ courseId: course.id, courseTitle: title, message: `folder "${folder}" would land outside the workspace; skipped` });
+        continue;
+      }
 
       let fileRefs: Awaited<ReturnType<FilesResource["listAllFileRefs"]>>;
       let folderPaths = new Map<string, string>();
@@ -148,6 +198,13 @@ export class SyncEngine {
         const chdate = fr.attributes?.chdate;
         const existing = state.entries[fr.id];
         const meta = { courseId: course.id, courseTitle: title, name };
+        const kind = skip.size ? fileMediaKind(name, fr.attributes?.["mime-type"]) : null;
+        if (kind && skip.has(kind)) {
+          report.excluded = (report.excluded ?? 0) + 1;
+          report.excludedBytes = (report.excludedBytes ?? 0) + (Number(fr.attributes?.filesize) || 0);
+          report.files.push({ fileRefId: fr.id, path: destPath, action: "exclude", ...meta });
+          return;
+        }
         // Names come from whoever may create folders in the course: a path
         // outside the course folder is never written, whatever the name.
         if (!isInside(courseDir, destPath)) {
@@ -186,6 +243,7 @@ export class SyncEngine {
 
         try {
           const bytes = await this.files.downloadFileRef(fr.id, destPath);
+          await stampChangeDate(destPath, chdate);
           const entry: SyncStateEntry = {
             fileRefId: fr.id,
             chdate,
@@ -209,6 +267,23 @@ export class SyncEngine {
 
     if (!options.dryRun) await this.saveState(state);
     return report;
+  }
+}
+
+/**
+ * Give a downloaded file Stud.IP's change date as its modification time, so
+ * Finder, `ls -t` and file managers sort by when the lecturer uploaded it, not
+ * when sync ran. A missing, unparsable or future date leaves the file as is.
+ * Only fresh downloads are stamped: an existing copy keeps its time, which
+ * extraction uses to recognise files it has read.
+ */
+export async function stampChangeDate(path: string, chdate: string | undefined): Promise<void> {
+  const ms = chdate ? Date.parse(chdate) : NaN;
+  if (!Number.isFinite(ms) || ms > Date.now() + 60_000) return;
+  try {
+    await utimes(path, new Date(), new Date(ms));
+  } catch {
+    // a date is a nicety; the download stands
   }
 }
 
