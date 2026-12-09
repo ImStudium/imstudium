@@ -84,8 +84,20 @@ export function instanceUrls(value: string): { instanceOrigin: string; baseUrl: 
   }
   // The Stud.IP root is whatever precedes jsonapi.php or dispatch.php; some instances live under a path (/studip).
   const root = url.pathname.replace(/\/(?:jsonapi\.php|dispatch\.php|index\.php)(?:\/.*)?$/, "").replace(/\/+$/, "");
+  // The root ends up in URLs, file names and browser launches: letters, digits and / _ . - only.
+  if (!/^[A-Za-z0-9/_.-]*$/.test(root) || /(^|\/)\.{1,2}(\/|$)/.test(root)) {
+    throw new ImstudiumError(`Unexpected characters in the instance path: ${root}`, "BAD_ARGS", undefined, "Use your university's Stud.IP address, e.g. https://studip.example-uni.de");
+  }
+  if (url.username || url.password) {
+    throw new ImstudiumError("The instance URL must not carry a user name or password", "BAD_ARGS", undefined, "Use the plain https:// address; sign in with imstudium login");
+  }
   const instanceOrigin = `${url.origin}${root}`;
   return { instanceOrigin, baseUrl: `${instanceOrigin}/jsonapi.php/v1` };
+}
+
+/** The first `n` characters of a server id, safe as part of a file name (ids come from the instance). */
+export function idPart(id: string, n: number): string {
+  return id.slice(0, n).replace(/[^A-Za-z0-9_-]/g, "_") || "_";
 }
 
 /** ASCII slug: diacritics folded, anything else `-`, cut at `max` characters (80; extractSlug asks for the whole). */

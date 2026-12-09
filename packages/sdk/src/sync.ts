@@ -161,6 +161,11 @@ export class SyncEngine {
           })
         : semesterFolder;
       const courseDir = join(options.outputDir, folder, courseSlug);
+      // Folder names come from the instance (semester titles): never outside the workspace.
+      if (!isInside(options.outputDir, courseDir)) {
+        (report.courseErrors ??= []).push({ courseId: course.id, courseTitle: title, message: `folder "${folder}" would land outside the workspace; skipped` });
+        continue;
+      }
 
       let fileRefs: Awaited<ReturnType<FilesResource["listAllFileRefs"]>>;
       let folderPaths = new Map<string, string>();

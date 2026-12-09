@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { StudIpClient } from "../client.js";
-import { EnrolmentResource, parseCourseId, parseEnrolmentDialog } from "./enrolment.js";
+import { EnrolmentResource, enrolmentPostTarget, parseCourseId, parseEnrolmentDialog } from "./enrolment.js";
 
 // Synthetic instance, course and user ids only.
 const ORIGIN = "https://studip.a.example";
@@ -74,6 +74,37 @@ describe("parseEnrolmentDialog", () => {
 
   it("recognises the login page", () => {
     expect(parseEnrolmentDialog(LOGIN, COURSE).loginPage).toBe(true);
+  });
+});
+
+describe("enrolmentPostTarget", () => {
+  const good = `${ORIGIN}/dispatch.php/course/enrolment/apply/${COURSE}?apply=1`;
+  it("accepts exactly this course's enrolment address, absolute or relative", () => {
+    expect(enrolmentPostTarget(good, ORIGIN, COURSE)).toBe(good);
+    expect(enrolmentPostTarget(`/dispatch.php/course/enrolment/apply/${COURSE}?apply=1`, ORIGIN, COURSE)).toBe(good);
+    expect(enrolmentPostTarget(`dispatch.php/course/enrolment/apply/${COURSE}?apply=1`, `${ORIGIN}/`, COURSE)).toBe(good);
+  });
+
+  it.each([
+    ["the path smuggled into a query", `${ORIGIN}/dispatch.php/messages/write?x=/course/enrolment/apply/${COURSE}&apply=1`],
+    ["another host", `https://evil.example/dispatch.php/course/enrolment/apply/${COURSE}?apply=1`],
+    ["http instead of https", `http://studip.a.example/dispatch.php/course/enrolment/apply/${COURSE}?apply=1`],
+    ["another course", `${ORIGIN}/dispatch.php/course/enrolment/apply/${OTHER}?apply=1`],
+    ["a longer path", `${ORIGIN}/dispatch.php/course/enrolment/apply/${COURSE}/../../admin/x?apply=1`],
+    ["an extra parameter", `${good}&delete=1`],
+    ["no apply", `${ORIGIN}/dispatch.php/course/enrolment/apply/${COURSE}`],
+    ["a fragment", `${good}#x`],
+    ["another root on the same host", `${ORIGIN}/other/dispatch.php/course/enrolment/apply/${COURSE}?apply=1`],
+  ])("refuses %s", (_, action) => {
+    expect(enrolmentPostTarget(action, ORIGIN, COURSE)).toBeNull();
+  });
+
+  it("respects an instance under a path", () => {
+    const root = "https://uni.b.example/studip";
+    expect(enrolmentPostTarget(`/studip/dispatch.php/course/enrolment/apply/${COURSE}?apply=1`, root, COURSE)).toBe(
+      `${root}/dispatch.php/course/enrolment/apply/${COURSE}?apply=1`,
+    );
+    expect(enrolmentPostTarget(`/dispatch.php/course/enrolment/apply/${COURSE}?apply=1`, root, COURSE)).toBeNull();
   });
 });
 
@@ -180,6 +211,16 @@ describe("EnrolmentResource", () => {
     const { enrolment, calls } = fakeStudip({ origin, page: dialog().replaceAll(ORIGIN, origin) });
     expect((await enrolment.join(COURSE, USER)).joined).toBe(true);
     expect(calls.find((c) => c.method === "POST")!.url.startsWith(`${origin}/dispatch.php/`)).toBe(true);
+  });
+
+  it("a dialog whose form points elsewhere is refused before anything is posted", async () => {
+    const page = dialog().replace(
+      `${ORIGIN}/dispatch.php/course/enrolment/apply/${COURSE}?apply=1`,
+      `${ORIGIN}/dispatch.php/messages/write?to=all&amp;x=enrolment/apply/${COURSE}&amp;apply=1`,
+    );
+    const { enrolment, calls } = fakeStudip({ page });
+    await expect(enrolment.join(COURSE, USER)).rejects.toMatchObject({ code: "UPSTREAM_ERROR" });
+    expect(calls.some((c) => c.method === "POST")).toBe(false);
   });
 
   it("refuses a malformed course id before any request", async () => {

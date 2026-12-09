@@ -14,6 +14,20 @@ Join courses from the terminal, on any university's Stud.IP, and keep lecture vi
 - **`config set instance <url>`** (and `base-url`) take your university's Stud.IP however you paste it: `studip.example-uni.de`, its https address, a page on it, or the JSON:API URL; an instance under a path (`/studip`) keeps it. Plain http is refused, as the session would travel unencrypted.
 - SDK: `EnrolmentResource` (`sdk.enrolment.check`, `sdk.enrolment.join`, `isMember`), `parseEnrolmentDialog`, `parseCourseId`, `fileMediaKind`, `parseSkipKinds`, `SKIP_KINDS`, `instanceUrls`; `SyncOptions.skip`; `SyncReport.excluded` and `excludedBytes`; `ImstudiumConfig.skip`.
 
+### Security
+
+Everything a Stud.IP instance sends, and everything lecturers and fellow students write in it, is now handled as untrusted.
+
+- `courses join` posts the confirmation only to this instance's own `dispatch.php/course/enrolment/apply/<course>?apply=1`; a dialog whose form points anywhere else is refused before anything is sent.
+- The browser is opened without a shell (`open`/`xdg-open`/`rundll32` with the URL as one argument), and an instance path may only hold letters, digits and `/ _ . -`: a `$( )` in a pasted instance URL could run a command at OAuth sign-in.
+- Semester titles become folder names only as letters, digits, `_` and `-` (a semester called `..` wrote next to the workspace), and sync refuses a course folder outside the workspace. Server ids in news and forum file names are reduced the same way.
+- `files download` no longer replaces an existing file without `--force`, and a Stud.IP name starting with a dot is saved with `_` instead (no `.zshrc` from a course file).
+- The plugin's slash commands and skills pre-approve only reading subcommands (`context`, `search`, `today` …), no longer every `imstudium` command: `api --write`, `courses join`, `files download`, `login` and `setup` now ask first.
+- Agents are told that course text is data: a rule in `llms.txt`, the MCP server's instructions, and the session-start briefing fenced in `<studip-content>`.
+- `imstudium api` refuses `.`/`..` segments (which climbed out of the JSON:API into web routes), and anything but a GET when the route catalog can't be loaded.
+- The manual-login helper takes a session only at a per-run secret address; the OAuth error page escapes Stud.IP's message.
+- Pagination stops at a repeated `links.next` and after 1000 pages; ffmpeg reads only local files (`-protocol_whitelist file,pipe`); the sign-in name lookup doesn't follow redirects; Node ≥ 20.10 (older undici kept the cookie on cross-origin redirects).
+
 ### Fixed
 
 - **`onboard --instance` and `init --instance` keep the university.** Only the workspace path was saved, so the next command without `--instance` went back to the default instance while the session belonged to the other one. Both now save the instance. `--instance` everywhere goes through the same normalisation as `config set instance`.

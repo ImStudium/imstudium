@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import type { Command } from "commander";
 import { formatFileTree, ImstudiumError, parseCourseId, type EnrolmentResult } from "@imstudium/sdk";
 import type { CoursesJoinOutput } from "@imstudium/contract";
@@ -17,7 +18,8 @@ import { semesterSyncOptions } from "./workspace.js";
 export function downloadName(name: string | undefined, fallback: string): string {
   const cleaned = (name ?? "").replace(/[<>:"/\\|?*\u0000-\u001f]/g, "_").trim();
   if (!cleaned) return fallback;
-  return /^\.+$/.test(cleaned) ? "_" : cleaned;
+  // A leading dot would make a hidden file (.zshrc, .npmrc) that shells and tools load.
+  return /^\.+$/.test(cleaned) ? "_" : cleaned.replace(/^\.+/, "_");
 }
 
 export function registerCourses(program: Command): void {
@@ -151,12 +153,17 @@ export function registerCourses(program: Command): void {
     .command("download <fileRefId>")
     .description("Download a single file (writes to -o or the file's own name)")
     .option("-o, --output <path>", "Output file path (a write destination, not the workspace)")
+    .option("--force", "Overwrite a file that is already there")
     .action(
-      act(async (fileRefId: string, opts: { output?: string }) => {
+      act(async (fileRefId: string, opts: { output?: string; force?: boolean }) => {
         const sdk = await getSdk();
         const meta = await sdk.files.getFileRef(fileRefId);
         const dest = opts.output || downloadName(meta.attributes?.name, fileRefId);
         if (!dest) throw new ImstudiumError("No output path", "BAD_ARGS");
+        // Never replace an existing file unasked: a steered agent could otherwise overwrite ~/.zshrc and the like.
+        if (!opts.force && existsSync(dest)) {
+          throw new ImstudiumError(`${dest} already exists`, "BAD_ARGS", undefined, "Pick another -o path, or add --force to overwrite it");
+        }
         const bytes = await sdk.files.downloadFileRef(fileRefId, dest);
         output({ path: dest, bytes }, `Downloaded ${dest} (${bytes} bytes)`);
       }),

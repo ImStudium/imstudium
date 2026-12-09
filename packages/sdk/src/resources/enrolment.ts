@@ -87,6 +87,29 @@ function visibleText(html: string): string {
     .trim();
 }
 
+/**
+ * The only address the confirmed POST may go to: this instance's
+ * `<root>/dispatch.php/course/enrolment/apply/<courseId>` with no query but
+ * `apply=1`. The form comes from a page others can put text into, so a form
+ * whose action merely *contains* that path (in a query, on another host, under
+ * another root) would carry the security token to a different action. Null when
+ * the action is anything else. Pure; exported for tests.
+ */
+export function enrolmentPostTarget(action: string, instanceOrigin: string, courseId: string): string | null {
+  const root = new URL(`${instanceOrigin.replace(/\/+$/, "")}/`);
+  let url: URL;
+  try {
+    url = new URL(action, root);
+  } catch {
+    return null;
+  }
+  const expectedPath = `${root.pathname}dispatch.php/course/enrolment/apply/${courseId}`;
+  if (url.origin !== root.origin || url.pathname !== expectedPath || url.hash) return null;
+  const params = [...url.searchParams.entries()];
+  if (params.length !== 1 || params[0]![0] !== "apply" || params[0]![1] !== "1") return null;
+  return `${root.origin}${expectedPath}?apply=1`;
+}
+
 /** Read the enrolment dialog for `courseId`. Pure. */
 export function parseEnrolmentDialog(html: string, courseId: string): EnrolmentDialog {
   const loginPage = /name=["']loginname["']|name=["']password["'][^>]*type=["']password["']|Shibboleth\.sso\/Login/i.test(html);
@@ -178,7 +201,16 @@ export class EnrolmentResource {
     if (!dialog.action || !dialog.securityToken) return { ...this.toCheck(courseId, dialog), joined: false };
     if (dialog.binding && !opts.binding) return { ...this.toCheck(courseId, dialog), joined: false };
 
-    const target = new URL(dialog.action, `${this.origin.replace(/\/$/, "")}/`).toString();
+    const target = enrolmentPostTarget(dialog.action, this.origin, courseId);
+    if (!target) {
+      throw new ImstudiumError(
+        "The enrolment dialog's form points somewhere other than this course's enrolment address — nothing was sent.",
+        "UPSTREAM_ERROR",
+        undefined,
+        "Join this course on the Stud.IP web page",
+        { courseId },
+      );
+    }
     const body = new URLSearchParams({ security_token: dialog.securityToken, apply: "1", yes: "" }).toString();
     const res = await this.client.fetchRaw("POST", target, {
       body,

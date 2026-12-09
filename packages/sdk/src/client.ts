@@ -156,6 +156,9 @@ export function toSearchParams(query?: JsonApiQuery | Record<string, string>): U
   return qs;
 }
 
+/** Hard stop for one paginated listing (100 items a page → 100 000 items). */
+const MAX_PAGES = 1000;
+
 export class StudIpClient {
   private readonly baseUrl: string;
   private readonly getAuthHeaders?: () => Record<string, string>;
@@ -375,8 +378,15 @@ export class StudIpClient {
 
     let nextPath: string | null = initialPath;
     let nextQuery: URLSearchParams = query;
+    // links.next comes from the server: a page that points at itself (or a cycle)
+    // must not loop forever, and no listing a student has needs 1000 pages.
+    const visited = new Set<string>();
+    let pages = 0;
 
     while (nextPath) {
+      const pageKey = `${nextPath}?${nextQuery.toString()}`;
+      if (visited.has(pageKey) || ++pages > MAX_PAGES) break;
+      visited.add(pageKey);
       const qs = nextQuery.toString();
       const fullPath: string = qs ? `${nextPath}?${qs}` : nextPath;
       let doc: JsonApiDocument<T>;

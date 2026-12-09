@@ -91,6 +91,7 @@ export {
 export { SyncEngine, type SyncPart, type SyncOptions, type SkipKind, SKIP_KINDS, fileMediaKind, parseSkipKinds } from "./sync.js";
 export {
   EnrolmentResource,
+  enrolmentPostTarget,
   parseCourseId,
   parseEnrolmentDialog,
   type EnrolmentCheck,

@@ -103,6 +103,7 @@ detectImportFormat
 detectTools
 displayName
 encodePng
+enrolmentPostTarget
 ensureMigrated
 excerpt
 expandIcs

@@ -623,6 +623,7 @@ imstudium files download <fileRefId> [options]
 | Option | |
 |---|---|
 | `-o, --output <path>` | Output file path (a write destination, not the workspace) |
+| `--force` | Overwrite a file that is already there |
 
 ### `imstudium courses`
 

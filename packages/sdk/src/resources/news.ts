@@ -2,6 +2,7 @@ import { apiPath } from "../client.js";
 import { readdir, readFile, unlink } from "node:fs/promises";
 import { join } from "node:path";
 import type { StudIpClient } from "../client.js";
+import { idPart } from "../config.js";
 import { attr, htmlToText, Included, relId } from "../jsonapi.js";
 import type { JsonApiIdentifier, JsonApiResource } from "../types.js";
 import {
@@ -169,7 +170,7 @@ export function newsMarkdown(item: NewsItem, courseTitle?: string | null): strin
 
 async function removeLegacyFile(dir: string, id: string, keep: string): Promise<void> {
   // The old exporter wrote <first 12 id chars>.md without frontmatter.
-  const legacy = join(dir, `${id.slice(0, 12)}.md`);
+  const legacy = join(dir, `${idPart(id, 12)}.md`);
   if (legacy === keep) return;
   try {
     const text = await readFile(legacy, "utf-8");

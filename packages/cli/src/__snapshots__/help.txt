@@ -437,6 +437,7 @@ Download a single file (writes to -o or the file's own name)
 
 Options:
   -o, --output <path>  Output file path (a write destination, not the workspace)
+  --force              Overwrite a file that is already there
   -h, --help           display help for command
 
 ### imstudium courses
