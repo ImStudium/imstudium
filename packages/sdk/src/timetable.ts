@@ -679,6 +679,33 @@ function dateTimeLine(d: CourseDate): string {
   return `${dayLabel(key)} ${time}`;
 }
 
+/**
+ * One line per course, its cancelled days in order: a holiday break otherwise
+ * lists every session of every course (over a hundred lines at Christmas).
+ * A course with a single cancellation keeps the full line with its time.
+ */
+export function cancellationLines(dates: CourseDate[]): string[] {
+  const byCourse = new Map<string, CourseDate[]>();
+  for (const d of dates) {
+    const list = byCourse.get(d.courseTitle) ?? [];
+    list.push(d);
+    byCourse.set(d.courseTitle, list);
+  }
+  const lines: Array<[string, string]> = [];
+  for (const [title, list] of byCourse) {
+    const sorted = sortDates(list);
+    const first = sorted[0]!;
+    if (sorted.length === 1) {
+      lines.push([first.start, `- ${dateTimeLine(first)} · ${title}${first.description ? ` — ${first.description}` : ""}`]);
+      continue;
+    }
+    const days = [...new Set(sorted.map((d) => dayLabel(dateKey(new Date(d.start)))))];
+    const notes = [...new Set(sorted.map((d) => d.description).filter(Boolean))];
+    lines.push([first.start, `- ${title}: ${days.join(", ")}${notes.length === 1 ? ` — ${notes[0]}` : ""}`]);
+  }
+  return lines.sort((a, b) => a[0].localeCompare(b[0]) || a[1].localeCompare(b[1])).map(([, l]) => l);
+}
+
 /** Markdown Stundenplan: weekly grid as a table, then single dates and cancellations. */
 export function renderStundenplanMarkdown(snapshot: PlanningSnapshot, studentNotes?: string | null): string {
   const sem = snapshot.semester;
@@ -716,11 +743,7 @@ export function renderStundenplanMarkdown(snapshot: PlanningSnapshot, studentNot
   }
 
   if (snapshot.upcomingCancellations.length) {
-    lines.push("## Ausfälle", "");
-    for (const d of snapshot.upcomingCancellations) {
-      lines.push(`- ${dateTimeLine(d)} · ${d.courseTitle}${d.description ? ` — ${d.description}` : ""}`);
-    }
-    lines.push("");
+    lines.push("## Ausfälle", "", ...cancellationLines(snapshot.upcomingCancellations), "");
   }
 
   lines.push("_Aktualisieren: `imstudium stundenplan --save` · Diese Woche: `imstudium week`_", "");

@@ -1,4 +1,4 @@
-import { readFile, realpath, rename, writeFile } from "node:fs/promises";
+import { readFile, realpath, rename, utimes, writeFile } from "node:fs/promises";
 import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import type { StudIpClient } from "./client.js";
 import { CoursesResource } from "./resources/courses.js";
@@ -243,6 +243,7 @@ export class SyncEngine {
 
         try {
           const bytes = await this.files.downloadFileRef(fr.id, destPath);
+          await stampChangeDate(destPath, chdate);
           const entry: SyncStateEntry = {
             fileRefId: fr.id,
             chdate,
@@ -266,6 +267,23 @@ export class SyncEngine {
 
     if (!options.dryRun) await this.saveState(state);
     return report;
+  }
+}
+
+/**
+ * Give a downloaded file Stud.IP's change date as its modification time, so
+ * Finder, `ls -t` and file managers sort by when the lecturer uploaded it, not
+ * when sync ran. A missing, unparsable or future date leaves the file as is.
+ * Only fresh downloads are stamped: an existing copy keeps its time, which
+ * extraction uses to recognise files it has read.
+ */
+export async function stampChangeDate(path: string, chdate: string | undefined): Promise<void> {
+  const ms = chdate ? Date.parse(chdate) : NaN;
+  if (!Number.isFinite(ms) || ms > Date.now() + 60_000) return;
+  try {
+    await utimes(path, new Date(), new Date(ms));
+  } catch {
+    // a date is a nicety; the download stands
   }
 }
 

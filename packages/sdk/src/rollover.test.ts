@@ -66,6 +66,19 @@ describe("rollover", () => {
     expect(listed).toEqual([{ slug: "SS2026", title: "SS 2026", courses: 1, path: "archive/SS2026" }]);
   });
 
+  it("points the workspace-wide search index at the archive", async () => {
+    const root = await workspace();
+    await mkdir(join(root, "search"), { recursive: true });
+    await writeFile(
+      join(root, "search", "index.json"),
+      JSON.stringify({ courses: [{ coursePath: "SS2026/Statistik", corpusPath: "SS2026/Statistik/search/corpus.jsonl" }] }),
+    );
+    await applyRollover(await planRollover(root, "WS2026-27"), { syncStateFile: join(root, "state.json") });
+    const idx = JSON.parse(await readFile(join(root, "search", "index.json"), "utf-8"));
+    expect(idx.courses[0].coursePath).toBe("archive/SS2026/Statistik");
+    expect(idx.courses[0].corpusPath).toBe("archive/SS2026/Statistik/search/corpus.jsonl");
+  });
+
   it("never overwrites an existing archive folder", async () => {
     const root = await workspace();
     await mkdir(join(root, "archive", "SS2026"), { recursive: true });

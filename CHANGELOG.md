@@ -14,6 +14,16 @@ Join courses from the terminal, on any university's Stud.IP, and keep lecture vi
 - **`config set instance <url>`** (and `base-url`) take your university's Stud.IP however you paste it: `studip.example-uni.de`, its https address, a page on it, or the JSON:API URL; an instance under a path (`/studip`) keeps it. Plain http is refused, as the session would travel unencrypted.
 - SDK: `EnrolmentResource` (`sdk.enrolment.check`, `sdk.enrolment.join`, `isMember`), `parseEnrolmentDialog`, `parseCourseId`, `fileMediaKind`, `parseSkipKinds`, `SKIP_KINDS`, `instanceUrls`; `SyncOptions.skip`; `SyncReport.excluded` and `excludedBytes`; `ImstudiumConfig.skip`.
 
+### Changed
+
+- **Downloaded files carry Stud.IP's change date** as their modification time, so Finder and `ls -t` sort by when the lecturer uploaded them, not by when sync ran. Only new downloads are stamped; copies already on disk keep their time, which extraction uses to recognise what it has read.
+- **`COURSE.md` says what is true:** course number, lecturers (one more request per course; left out where an instance hides memberships), semester, the weekly times, and ECTS only when Stud.IP has them (no more `ECTS: —`). Its Navigate section lists only folders and files that exist, says when a course isn't extracted yet, and is rewritten after extraction.
+- **Stundenplan:** `## Ausfälle` has one line per course with its cancelled days, instead of one per session (a Christmas break listed over a hundred).
+
+### Fixed
+
+- **Search keeps working through `semester start`.** The rollover moved the old semester to `archive/` and rewrote each course's search files, but the workspace-wide `search/index.json` kept pointing at the old paths until extraction finished. It is now rewritten with the rest.
+
 ### Security
 
 Everything a Stud.IP instance sends, and everything lecturers and fellow students write in it, is now handled as untrusted.
