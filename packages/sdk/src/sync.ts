@@ -10,6 +10,46 @@ import type { SyncReport, SyncState, SyncStateEntry } from "./types.js";
 
 export type SyncPart = "calendar" | "wiki" | "news" | "forum" | "courseware" | "tasks";
 
+/** File kinds a sync can leave on Stud.IP (`sync --skip video,audio`, `config set skip video`). */
+export type SkipKind = "video" | "audio";
+export const SKIP_KINDS: readonly SkipKind[] = ["video", "audio"];
+
+const KIND_EXTENSIONS: Record<SkipKind, readonly string[]> = {
+  video: ["mp4", "m4v", "mov", "mkv", "webm", "avi", "wmv", "flv", "mpg", "mpeg", "m2ts", "mts", "3gp", "ogv"],
+  audio: ["mp3", "m4a", "aac", "wav", "flac", "ogg", "oga", "opus", "wma", "aiff", "aif"],
+};
+
+/** "video" or "audio" by MIME type first, then by extension; null for everything else. */
+export function fileMediaKind(name: string, mimeType?: unknown): SkipKind | null {
+  if (typeof mimeType === "string") {
+    if (mimeType.startsWith("video/")) return "video";
+    if (mimeType.startsWith("audio/")) return "audio";
+  }
+  const ext = /\.([a-z0-9]+)$/i.exec(name)?.[1]?.toLowerCase();
+  if (!ext) return null;
+  for (const kind of SKIP_KINDS) if (KIND_EXTENSIONS[kind].includes(ext)) return kind;
+  return null;
+}
+
+/**
+ * `video,audio`, `media` (both) or `none` → kinds; an unknown word is null so the
+ * caller can say which one. Empty input means nothing is skipped.
+ */
+export function parseSkipKinds(input: string | readonly string[] | undefined): { kinds: SkipKind[]; unknown: string[] } {
+  const words = (Array.isArray(input) ? input : String(input ?? "").split(","))
+    .map((w) => w.trim().toLowerCase())
+    .filter(Boolean);
+  const kinds = new Set<SkipKind>();
+  const unknown: string[] = [];
+  for (const w of words) {
+    if (w === "none") continue;
+    if (w === "media") SKIP_KINDS.forEach((k) => kinds.add(k));
+    else if ((SKIP_KINDS as readonly string[]).includes(w)) kinds.add(w as SkipKind);
+    else unknown.push(w);
+  }
+  return { kinds: SKIP_KINDS.filter((k) => kinds.has(k)), unknown };
+}
+
 export interface SyncOptions {
   outputDir: string;
   layout?: "flat" | "tree";
@@ -29,6 +69,8 @@ export interface SyncOptions {
    * Default: the resolved semester's slug for every course.
    */
   folderForCourse?: (course: { id: string; title: string; startSemesterId?: string }) => string;
+  /** Leave these kinds on Stud.IP: not downloaded, counted as `excluded`. Copies already on disk stay. */
+  skip?: readonly SkipKind[];
 }
 
 export class SyncEngine {
@@ -63,9 +105,12 @@ export class SyncEngine {
       skipped: 0,
       failed: 0,
       bytes: 0,
+      excluded: 0,
+      excludedBytes: 0,
       errors: [],
       files: [],
     };
+    const skip = new Set(options.skip ?? []);
 
     const state = await this.loadState();
     const me = await this.courses.getMe();
@@ -148,6 +193,13 @@ export class SyncEngine {
         const chdate = fr.attributes?.chdate;
         const existing = state.entries[fr.id];
         const meta = { courseId: course.id, courseTitle: title, name };
+        const kind = skip.size ? fileMediaKind(name, fr.attributes?.["mime-type"]) : null;
+        if (kind && skip.has(kind)) {
+          report.excluded = (report.excluded ?? 0) + 1;
+          report.excludedBytes = (report.excludedBytes ?? 0) + (Number(fr.attributes?.filesize) || 0);
+          report.files.push({ fileRefId: fr.id, path: destPath, action: "exclude", ...meta });
+          return;
+        }
         // Names come from whoever may create folders in the course: a path
         // outside the course folder is never written, whatever the name.
         if (!isInside(courseDir, destPath)) {

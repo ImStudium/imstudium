@@ -3,6 +3,7 @@ import {
   createSdk,
   ImstudiumError,
   expandPath,
+  instanceUrls,
   OnboardUI,
   type StudiumWorkspace,
 } from "@imstudium/sdk";
@@ -38,14 +39,12 @@ function shouldShowOnboardUI(opts: OnboardFlowOpts): boolean {
 
 export async function runOnboardFlow(opts: OnboardFlowOpts): Promise<OnboardFlowResult> {
   const partial = opts.instance
-    ? {
-        baseUrl: `${opts.instance.replace(/\/$/, "")}/jsonapi.php/v1`,
-        instanceOrigin: opts.instance.replace(/\/$/, ""),
-      }
+    ? instanceUrls(opts.instance)
     : undefined;
   const sdk = await createSdk(partial);
   const out = expandPath(opts.output || sdk.workspacePath);
-  await sdk.saveConfig({ workspacePath: out });
+  // --instance picks the university for good: later commands without it must reach the same Stud.IP.
+  await sdk.saveConfig({ workspacePath: out, ...(partial ?? {}) });
 
   const ui = shouldShowOnboardUI(opts) ? new OnboardUI(out) : null;
   if (ui && opts.agentsOnly) ui.configureForAgentsOnly();

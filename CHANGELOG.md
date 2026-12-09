@@ -4,6 +4,20 @@ All notable changes to ImStudium.
 
 ## [Unreleased]
 
+Join courses from the terminal, on any university's Stud.IP, and keep lecture videos out of the sync.
+
+### Added
+
+- **`imstudium courses join <id|link…>`**: join courses through Stud.IP's own enrolment dialog, the same one the web page opens, so it works on every Stud.IP 4.x to 6.x at any university. Without `--write` nothing changes and each course says what would happen: `can join`, `already in`, `binding` or `closed` (sign-up window over, locked, by application, waiting list, lottery) with Stud.IP's own words. `--write` joins; binding sign-ups (verbindliche Anmeldung) also need `--binding`. Courses go one at a time, and a join counts only when JSON:API shows the membership afterwards, never from the page's wording, so the instance's language doesn't matter. Ids come from `catalog search`; a course link (`sem_id=`, `cid=`) works too. Stud.IP's JSON:API lets only lecturers add members, which is why this goes through the dialog. Not on the MCP door. Contract schema for `courses join --json`.
+- **`sync --skip video,audio`** (also `media` for both, `none`) and **`semester start --skip …`**: leave lecture recordings on Stud.IP. A file is a video or audio by its MIME type, else its extension. Skipped files are counted (`excluded`, `excludedBytes` in `--json`, one summary line); copies already on disk stay. `semester start --dry-run --skip video` shows what would be left out.
+- **`config set skip video`** makes it the default for every sync, `watch` included; `sync --skip none` downloads everything once. `config show` lists it.
+- **`config set instance <url>`** (and `base-url`) take your university's Stud.IP however you paste it: `studip.example-uni.de`, its https address, a page on it, or the JSON:API URL; an instance under a path (`/studip`) keeps it. Plain http is refused, as the session would travel unencrypted.
+- SDK: `EnrolmentResource` (`sdk.enrolment.check`, `sdk.enrolment.join`, `isMember`), `parseEnrolmentDialog`, `parseCourseId`, `fileMediaKind`, `parseSkipKinds`, `SKIP_KINDS`, `instanceUrls`; `SyncOptions.skip`; `SyncReport.excluded` and `excludedBytes`; `ImstudiumConfig.skip`.
+
+### Fixed
+
+- **`onboard --instance` and `init --instance` keep the university.** Only the workspace path was saved, so the next command without `--instance` went back to the default instance while the session belonged to the other one. Both now save the instance. `--instance` everywhere goes through the same normalisation as `config set instance`.
+
 Lecture recordings become searchable text: audio and video get a transcript in sections of about two minutes, each headed by its start time, so a search hit cites the minute.
 
 ### Added

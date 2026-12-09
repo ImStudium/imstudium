@@ -2,6 +2,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { ensureMigrated } from "./migrate.js";
+import { ImstudiumError } from "./errors.js";
 import type { ImstudiumConfig, SessionData } from "./types.js";
 
 const DEFAULT_BASE = "https://digicampus.uni-augsburg.de/jsonapi.php/v1";
@@ -65,6 +66,26 @@ export async function saveConfig(config: Partial<ImstudiumConfig>): Promise<Imst
   await mkdir(CONFIG_DIR, { recursive: true });
   await writeFile(paths.configFile, JSON.stringify(onDisk, null, 2));
   return { ...getDefaultConfig(), ...onDisk, ...envConfigOverrides() };
+}
+
+/**
+ * Any Stud.IP: `https://studip.example-uni.de`, that with a path, or its
+ * JSON:API URL (`…/jsonapi.php/v1`) → origin + API base.
+ */
+export function instanceUrls(value: string): { instanceOrigin: string; baseUrl: string } {
+  let url: URL;
+  try {
+    url = new URL(/^https?:\/\//i.test(value.trim()) ? value.trim() : `https://${value.trim()}`);
+  } catch {
+    throw new ImstudiumError(`Not a URL: ${value}`, "BAD_ARGS", undefined, "e.g. imstudium config set instance https://studip.example-uni.de");
+  }
+  if (url.protocol !== "https:" && url.hostname !== "localhost" && url.hostname !== "127.0.0.1") {
+    throw new ImstudiumError(`Stud.IP must be reached over https: ${value}`, "BAD_ARGS", undefined, "Use the https:// address of your university's Stud.IP");
+  }
+  // The Stud.IP root is whatever precedes jsonapi.php or dispatch.php; some instances live under a path (/studip).
+  const root = url.pathname.replace(/\/(?:jsonapi\.php|dispatch\.php|index\.php)(?:\/.*)?$/, "").replace(/\/+$/, "");
+  const instanceOrigin = `${url.origin}${root}`;
+  return { instanceOrigin, baseUrl: `${instanceOrigin}/jsonapi.php/v1` };
 }
 
 /** ASCII slug: diacritics folded, anything else `-`, cut at `max` characters (80; extractSlug asks for the whole). */

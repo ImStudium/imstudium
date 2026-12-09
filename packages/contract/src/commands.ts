@@ -19,6 +19,7 @@ import { ForumOutput, MessagesOutput, NewsOutput } from "./cli/communication.js"
 import { HolidaysOutput, TodayOutput, WeekOutput } from "./cli/planning.js";
 import {
   ChangesOutput,
+  CoursesJoinOutput,
   ExtractOutput,
   KlausurenOutput,
   SearchOutput,
@@ -51,6 +52,7 @@ export const CLI_OUTPUTS = {
   semester: SemesterOutput,
   "semester start": SemesterStartOutput,
   sync: SyncOutput,
+  "courses join": CoursesJoinOutput,
   extract: ExtractOutput,
   doctor: DoctorOutput,
   arbeit: ArbeitListOutput,

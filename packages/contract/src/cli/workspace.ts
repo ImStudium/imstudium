@@ -93,6 +93,7 @@ export const SemesterStartOutput = z.union([
     plan: RolloverPlan,
     downloads: z.number().int(),
     courses: z.number().int().optional().describe("Your courses in the target semester"),
+    excluded: z.number().int().optional().describe("Files --skip (or config skip) would leave on Stud.IP"),
   }),
 ]);
 export type SemesterStartOutput = z.infer<typeof SemesterStartOutput>;
@@ -189,3 +190,23 @@ export const KlausurenOutput = z
   })
   .describe("Exam timeline from studium.json");
 export type KlausurenOutput = z.infer<typeof KlausurenOutput>;
+
+/** `imstudium courses join --json` */
+export const CoursesJoinOutput = z
+  .object({
+    write: z.boolean().describe("false: nothing changed, the results say what --write would do"),
+    joined: z.number().int(),
+    results: z.array(
+      z.object({
+        courseId: z.string(),
+        state: z
+          .enum(["member", "open", "binding", "closed"])
+          .describe("member: already in · open: one confirmation · binding: binding sign-up (needs --binding) · closed: window over, locked, by application, waiting list or lottery"),
+        title: z.string().optional(),
+        message: z.string().optional().describe("What Stud.IP said, in its own words, when it did not join"),
+        joined: z.boolean().describe("Membership confirmed by JSON:API after the request"),
+      }),
+    ),
+  })
+  .describe("Joining courses through Stud.IP's enrolment dialog");
+export type CoursesJoinOutput = z.infer<typeof CoursesJoinOutput>;

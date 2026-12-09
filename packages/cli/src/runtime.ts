@@ -1,5 +1,5 @@
 import type { Command, CommanderError } from "commander";
-import { createSdk, EXIT_CODES, ImstudiumError, toImstudiumError, type CreateSdkOptions } from "@imstudium/sdk";
+import { createSdk, EXIT_CODES, ImstudiumError, instanceUrls, toImstudiumError, type CreateSdkOptions } from "@imstudium/sdk";
 
 export interface GlobalOpts {
   json?: boolean;
@@ -81,10 +81,7 @@ export function jsonRequested(argv: string[] = process.argv): boolean {
 
 export async function getSdk(options?: CreateSdkOptions): Promise<Sdk> {
   const partial = globalOpts.instance
-    ? {
-        baseUrl: `${globalOpts.instance.replace(/\/$/, "")}/jsonapi.php/v1`,
-        instanceOrigin: globalOpts.instance.replace(/\/$/, ""),
-      }
+    ? instanceUrls(globalOpts.instance)
     : undefined;
   return createSdk(partial, options);
 }

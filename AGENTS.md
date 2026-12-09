@@ -30,6 +30,7 @@ That one call returns the semester and its week, today's dates, open Abgaben, Kl
 | Who teaches, office hours | `imstudium people <course>` · `imstudium sprechstunden <course>` |
 | Messages | `imstudium inbox --unread` · `imstudium message <id>`. Read only what the student asks for |
 | Plan next semester | `imstudium catalog search <topic> --semester "SS 2027"` · `catalog modules` · `catalog areas` |
+| Join courses | `imstudium courses join <id…>` shows what would happen; joining needs `--write` and the student's explicit list (binding sign-ups also `--binding`). Then `semester start --skip video` or `sync` |
 | A Hausarbeit or thesis | `imstudium arbeit show` (or read `arbeiten/<slug>/ARBEIT.md`) · `imstudium quellen` · `imstudium arbeit check <manuskript>` |
 | Is this reference real? | `imstudium quellen find "<Autor Titel Jahr>"` · `imstudium quellen check` |
 | Cite, Literaturverzeichnis | `imstudium zitieren <key>@<Seite>` · `imstudium literatur` (the Arbeit's CSL style) |
