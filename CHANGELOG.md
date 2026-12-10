@@ -4,6 +4,8 @@ All notable changes to ImStudium.
 
 ## [Unreleased]
 
+## [0.4.3] - 2026-12-10
+
 ### Added
 
 - **`imstudium chat`**: ask about your semester in the terminal with your university's AI or a local model, while the tools run on your laptop. Providers `gwdg` (GWDG Chat AI API, default model `qwen3-30b-a3b-instruct-2507`), `kiconnect` (KI:connect.nrw), `ollama` (`qwen3:8b` on this computer), or any OpenAI-compatible endpoint with `--base-url` and `--model`. `--set-key` keeps a provider's key in `~/.config/imstudium/chat/` (0600); `IMSTUDIUM_CHAT_KEY` overrides it. Remote models get the HTTP door's narrower tools, local ones every read-only tool. `imstudium-mcp --chat` runs it without the CLI.

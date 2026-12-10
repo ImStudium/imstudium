@@ -1,6 +1,6 @@
 {
   "name": "@imstudium/mcp",
-  "version": "0.4.2",
+  "version": "0.4.3",
   "private": true,
   "description": "ImStudium MCP server — study planning tools for LLMs",
   "license": "MIT",
@@ -38,9 +38,9 @@
     "clean": "rm -rf dist"
   },
   "dependencies": {
-    "@imstudium/cli": "^0.4.2",
-    "@imstudium/contract": "^0.4.2",
-    "@imstudium/sdk": "^0.4.2",
+    "@imstudium/cli": "^0.4.3",
+    "@imstudium/contract": "^0.4.3",
+    "@imstudium/sdk": "^0.4.3",
     "@modelcontextprotocol/sdk": "^1.32.1",
     "commander": "^13.1.0",
     "zod": "^4.6.7"

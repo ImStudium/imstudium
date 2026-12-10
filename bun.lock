@@ -14,13 +14,13 @@
     },
     "packages/cli": {
       "name": "@imstudium/cli",
-      "version": "0.4.2",
+      "version": "0.4.3",
       "bin": {
         "imstudium": "dist/cli.js",
       },
       "dependencies": {
-        "@imstudium/contract": "^0.4.2",
-        "@imstudium/sdk": "^0.4.2",
+        "@imstudium/contract": "^0.4.3",
+        "@imstudium/sdk": "^0.4.3",
         "commander": "^13.1.0",
         "playwright": "^1.64.1",
         "zod": "^4.6.7",
@@ -35,7 +35,7 @@
     },
     "packages/contract": {
       "name": "@imstudium/contract",
-      "version": "0.4.2",
+      "version": "0.4.3",
       "dependencies": {
         "zod": "^4.6.7",
       },
@@ -48,14 +48,14 @@
     },
     "packages/mcp": {
       "name": "@imstudium/mcp",
-      "version": "0.4.2",
+      "version": "0.4.3",
       "bin": {
         "imstudium-mcp": "dist/index.js",
       },
       "dependencies": {
-        "@imstudium/cli": "^0.4.2",
-        "@imstudium/contract": "^0.4.2",
-        "@imstudium/sdk": "^0.4.2",
+        "@imstudium/cli": "^0.4.3",
+        "@imstudium/contract": "^0.4.3",
+        "@imstudium/sdk": "^0.4.3",
         "@modelcontextprotocol/sdk": "^1.32.1",
         "commander": "^13.1.0",
         "zod": "^4.6.7",
@@ -69,7 +69,7 @@
     },
     "packages/sdk": {
       "name": "@imstudium/sdk",
-      "version": "0.4.2",
+      "version": "0.4.3",
       "dependencies": {
         "@firecrawl/anydoc": "^0.2.4",
         "@firecrawl/pdf-inspector": "^1.25.2",
@@ -79,7 +79,7 @@
         "playwright": "^1.64.1",
       },
       "devDependencies": {
-        "@imstudium/contract": "^0.4.2",
+        "@imstudium/contract": "^0.4.3",
         "@types/node": "^24",
         "@typescript/native": "npm:typescript@7.0.2",
         "tsup": "^8.5.0",
