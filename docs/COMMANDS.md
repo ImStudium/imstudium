@@ -1928,6 +1928,20 @@ imstudium setup mcp [options]
 | `--force` | Rewrite MCP config even if identical |
 | `-o, --output <dir>` | Studium workspace path (default: config / IMSTUDIUM_WORKSPACE) |
 
+#### `imstudium setup huggingchat`
+
+Use ImStudium in HuggingChat: serve the read-only MCP door over HTTP, open a tunnel and print the link that adds it (runs until Ctrl+C)
+
+```
+imstudium setup huggingchat [options]
+```
+
+| Option | |
+|---|---|
+| `--port <port>` | Local port of the door (default: `7468`) |
+| `--public-url <url>` | Your own tunnel's https address instead of a Cloudflare quick tunnel |
+| `--new-key` | Make a new key, so links given out before stop working |
+
 #### `imstudium setup ocr`
 
 Install on-device OCR for scanned pages and photos: pinned, SHA-256-verified PDFium + ONNX Runtime + PP-OCRv6 (~60 MB, once)

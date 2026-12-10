@@ -146,3 +146,34 @@ export function validateToolArgs(name: string, args: unknown): string | null {
   }
   return null;
 }
+
+/**
+ * What the HTTP door serves (imstudium-mcp --http): an agent elsewhere, such as
+ * HuggingChat, reads the semester and the course material the student opened it
+ * for, and nothing about other people or the student's account. Messages, forum
+ * and blubber posts, member lists, grades and raw Stud.IP routes stay on this
+ * computer (imstudium-datenschutz), and so do the live Stud.IP calls.
+ */
+export const REMOTE_TOOL_NAMES: ReadonlySet<string> = new Set([
+  "imstudium",
+  "studium_overview",
+  "studium_klausuren",
+  "studium_course_brief",
+  "studium_find_materials",
+  "studium_read_material",
+]);
+
+export function remoteTools() {
+  return MCP_TOOLS.filter((t) => REMOTE_TOOL_NAMES.has(t.name)).map((t) =>
+    t.name === "imstudium"
+      ? {
+          ...t,
+          description:
+            "Run a read-only ImStudium command on the student's computer and get its JSON. Start with [\"context\"]. " +
+            "Examples: [\"today\"], [\"week\",\"--next\"], [\"tasks\",\"--open\"], [\"klausuren\"], [\"search\",\"gradient descent\"], " +
+            "[\"news\",\"statistik\",\"--since\",\"7d\"], [\"courseware\",\"datenbanken\"], [\"sprechstunden\",\"statistik\"], " +
+            "[\"catalog\",\"search\",\"machine learning\"], [\"quellen\"], [\"zitieren\",\"key@12\"]. Messages, forum, member lists and raw Stud.IP routes are not served here.",
+        }
+      : t,
+  );
+}

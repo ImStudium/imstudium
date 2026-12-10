@@ -15,7 +15,7 @@ import {
   speechRuntimeStatus,
 } from "@imstudium/sdk";
 import type { SetupOcrOutput, SetupSpeechOutput } from "@imstudium/contract";
-import { formatSetupSummary, getSetupStatus, runSetup, type AgentId } from "../setup.js";
+import { formatSetupSummary, getSetupStatus, resolveMcpLaunch, runSetup, type AgentId } from "../setup.js";
 import { checkForUpdates, runGlobalUpdate } from "../version.js";
 import { act, getSdk, note, output } from "../runtime.js";
 import { outputOption } from "../kit/args.js";
@@ -145,6 +145,29 @@ export function registerSetup(program: Command): void {
       output(result, formatSetupSummary(result));
     }),
   );
+
+  setup
+    .command("huggingchat")
+    .description("Use ImStudium in HuggingChat: serve the read-only MCP door over HTTP, open a tunnel and print the link that adds it (runs until Ctrl+C)")
+    .option("--port <port>", "Local port of the door", "7468")
+    .option("--public-url <url>", "Your own tunnel's https address instead of a Cloudflare quick tunnel")
+    .option("--new-key", "Make a new key, so links given out before stop working")
+    .action(
+      act(async (opts: { port: string; publicUrl?: string; newKey?: boolean }) => {
+        const { spawn } = await import("node:child_process");
+        const launch = resolveMcpLaunch();
+        const args = [...launch.args, "--http", "--huggingchat", "--port", opts.port];
+        if (opts.publicUrl) args.push("--public-url", opts.publicUrl);
+        if (opts.newKey) args.push("--new-key");
+        const sdk = await getSdk();
+        const child = spawn(launch.command, args, {
+          stdio: "inherit",
+          env: { ...process.env, IMSTUDIUM_WORKSPACE: process.env.IMSTUDIUM_WORKSPACE || sdk.workspacePath },
+        });
+        const code = await new Promise<number>((resolve) => child.on("exit", (c) => resolve(c ?? 0)));
+        if (code) process.exitCode = code;
+      }),
+    );
 
   setup
     .command("ocr")

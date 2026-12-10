@@ -123,7 +123,7 @@ With the plugin, your agent does the rest from your own material and cites the p
 
 ## Privacy
 
-- **Nothing leaves your machine.** The workspace, your session and your messages stay on your laptop, and there is no ImStudium server and no telemetry. Requests go to your Stud.IP and its sign-in page; `setup ocr` and `setup speech` download the models once, and `update` asks the npm registry for the latest version.
+- **Nothing leaves your machine** unless you open the HuggingChat door yourself ([HuggingChat](#huggingchat)). The workspace, your session and your messages stay on your laptop, and there is no ImStudium server and no telemetry. Requests go to your Stud.IP and its sign-in page; `setup ocr` and `setup speech` download the models once, and `update` asks the npm registry for the latest version.
 - **Your session is yours.** You sign in through a browser window with ImStudium's own profile, so ImStudium never sees your password and keeps only the Stud.IP session cookie. It stores the cookie in ImSicheren when that's installed, otherwise in the OS keychain, otherwise in `~/.config/imstudium/session.json` (mode 0600), and never sends it to any site but the Stud.IP that issued it. When the session runs out, ImStudium tries once to renew it without a window; after a failed attempt it waits 30 minutes, and being offline never logs you out.
 - **Reading leaves no traces.** Every command only reads: messages stay unread, forum threads are not marked read, and courseware doesn't move your "last visited" page. The only way to write is `imstudium api -X <METHOD> … --write`, and the MCP server refuses it.
 - **DSGVO.** Messages, grades and classmates' names are personal data. Messages are never written into the workspace, and the `imstudium-datenschutz` skill keeps agents from copying messages, grades or names anywhere else. Whatever your agent reads goes to that agent's model provider, and choosing that provider is up to you. `snapshots/studium.json` holds counts and dates only, so a personal dashboard can read it safely.
@@ -298,6 +298,18 @@ MCP is opt-in, and the plugin brings it along. Without the plugin, `imstudium se
 | OpenCode | `~/.config/opencode/opencode.json` |
 
 It also writes `~/Studium/mcp.json`. The server's main tool is **`imstudium`**, a read-only door to every CLI command: `{"args": ["week", "--next"]}` returns the same JSON as `imstudium --json week --next`. It parses the arguments with the CLI's own command tree and refuses anything that writes or changes where the session goes (`--write`, `--save`, `-o/--output`, `--instance`, `semester start`, `files download`, `login`, `setup`). The workspace tools `studium_overview`, `studium_klausuren`, `studium_course_brief`, `studium_find_materials`, `studium_read_material` and `imstudium_sync_dry_run` stay available; syncing runs only in a terminal (`imstudium sync`).
+
+### HuggingChat
+
+HuggingChat reaches MCP servers over the web, so ImStudium serves it from your laptop through a tunnel while you study:
+
+```bash
+imstudium setup huggingchat
+```
+
+It starts the MCP server over HTTP on `127.0.0.1:7468`, opens a Cloudflare quick tunnel (install `cloudflared` once: `brew install cloudflared`, `winget install Cloudflare.cloudflared`, or the Linux packages at pkg.cloudflare.com) and prints a link. Open it, press Add in HuggingChat's form, pick a model with tools and ask "What is due this week?". HuggingChat reaches ImStudium only while the command runs; Ctrl+C closes it. With your own tunnel, pass `--public-url https://…`; `imstudium-mcp --http` alone serves the door without a tunnel.
+
+The HTTP door is narrower than the local one. It serves your semester, dates, tasks, exams, search, sources and course material, and refuses messages, forum and blubber posts, member lists, `people`, `api`, `routes` and the live account tools, so other people's data never leaves your laptop. Every request carries the door's key (in `~/.config/imstudium/mcp-http.key`, mode 0600), as `Authorization: Bearer <key>` or in the link's path; `--new-key` replaces it and retires links given out before. What HuggingChat reads goes to Hugging Face and the model provider it routes to, and stays in your chat history there until you delete it.
 
 ## Package
 
