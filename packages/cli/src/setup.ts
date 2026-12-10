@@ -60,7 +60,7 @@ const MANIFEST_FILE = join(paths.configDir, "setup-manifest.json");
 /** imstudium-mcp ships inside @imstudium/sdk: npx fetches that package and runs its second command. */
 export const NPX_MCP_ARGS = ["-y", "-p", "@imstudium/sdk", "imstudium-mcp"];
 
-function resolveMcpLaunch(): { command: string; args: string[] } {
+export function resolveMcpLaunch(): { command: string; args: string[] } {
   if (process.env.IMSTUDIUM_MCP_LAUNCH === "npx") {
     return { command: "npx", args: NPX_MCP_ARGS };
   }

@@ -1389,21 +1389,23 @@ Usage: imstudium setup [options] [command]
 Idempotent agent wiring (skills, MCP) — only updates what changed
 
 Options:
-  -h, --help           display help for command
+  -h, --help             display help for command
 
 Commands:
-  status               Show detected agents and setup manifest
-  skills [options]     Install or refresh the bundled agent skills
-  workflows [options]  Install or refresh agent workflows / slash commands
-  mcp [options]        Register the imstudium MCP server with your agents (opt-in)
-  ocr [options]        Install on-device OCR for scanned pages and photos: pinned, SHA-256-verified
-                       PDFium + ONNX Runtime + PP-OCRv6 (~60 MB, once)
-  speech [options]     Install on-device transcripts for lecture video and audio: pinned,
-                       SHA-256-verified sherpa-onnx + Parakeet TDT 0.6B v3 + Silero VAD (~650 MB,
-                       once); needs ffmpeg on PATH
-  migrate [options]    Migrate DigiCampus config/skills/MCP to ImStudium (idempotent)
-  all [options]        Skills + workflows (idempotent — skips unchanged). MCP is opt-in: setup mcp
-  help [command]       display help for command
+  status                 Show detected agents and setup manifest
+  skills [options]       Install or refresh the bundled agent skills
+  workflows [options]    Install or refresh agent workflows / slash commands
+  mcp [options]          Register the imstudium MCP server with your agents (opt-in)
+  huggingchat [options]  Use ImStudium in HuggingChat: serve the read-only MCP door over HTTP, open
+                         a tunnel and print the link that adds it (runs until Ctrl+C)
+  ocr [options]          Install on-device OCR for scanned pages and photos: pinned,
+                         SHA-256-verified PDFium + ONNX Runtime + PP-OCRv6 (~60 MB, once)
+  speech [options]       Install on-device transcripts for lecture video and audio: pinned,
+                         SHA-256-verified sherpa-onnx + Parakeet TDT 0.6B v3 + Silero VAD (~650 MB,
+                         once); needs ffmpeg on PATH
+  migrate [options]      Migrate DigiCampus config/skills/MCP to ImStudium (idempotent)
+  all [options]          Skills + workflows (idempotent — skips unchanged). MCP is opt-in: setup mcp
+  help [command]         display help for command
 
 ### imstudium setup status
 Usage: imstudium setup status [options]
@@ -1446,6 +1448,18 @@ Options:
   --all-agents        Configure every harness, not only detected
   --force             Rewrite MCP config even if identical
   -o, --output <dir>  Studium workspace path (default: config / IMSTUDIUM_WORKSPACE)
+  -h, --help          display help for command
+
+### imstudium setup huggingchat
+Usage: imstudium setup huggingchat [options]
+
+Use ImStudium in HuggingChat: serve the read-only MCP door over HTTP, open a tunnel and print the
+link that adds it (runs until Ctrl+C)
+
+Options:
+  --port <port>       Local port of the door (default: "7468")
+  --public-url <url>  Your own tunnel's https address instead of a Cloudflare quick tunnel
+  --new-key           Make a new key, so links given out before stop working
   -h, --help          display help for command
 
 ### imstudium setup ocr

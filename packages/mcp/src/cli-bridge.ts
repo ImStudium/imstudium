@@ -148,7 +148,27 @@ export interface DoorRefusal {
 
 const TERMINAL = "Run it in a terminal";
 
-export function refuseArgs(args: string[]): DoorRefusal | null {
+/**
+ * Commands the HTTP door (imstudium-mcp --http) never runs, whatever its
+ * arguments: they read other people (messages, forum and blubber posts, member
+ * lists), the student's account, or any Stud.IP route at all (api, routes, schema).
+ */
+export const LOCAL_ONLY_PATHS: ReadonlySet<string> = new Set([
+  "status",
+  "inbox",
+  "outbox",
+  "message",
+  "forum",
+  "blubber",
+  "feed",
+  "people",
+  "routes",
+  "api",
+  "schema",
+  "doctor",
+]);
+
+export function refuseArgs(args: string[], opts: { remote?: boolean } = {}): DoorRefusal | null {
   const gated = (message: string): DoorRefusal => ({ code: "WRITE_NOT_ALLOWED", message, hint: TERMINAL });
   const notAvailable = (what: string) =>
     gated(`Not available over MCP: "${what}". Read-only commands: ${[...READ_ONLY_PATHS].join(", ")}.`);
@@ -176,6 +196,9 @@ export function refuseArgs(args: string[]): DoorRefusal | null {
   const path = cmds.slice(1).map((c) => c.name()).join(" ");
   if (WHY[path]) return gated(WHY[path]);
   if (!READ_ONLY_PATHS.has(path)) return notAvailable(path);
+  if (opts.remote && LOCAL_ONLY_PATHS.has(path)) {
+    return gated(`"${path}" stays on the student's computer: the HTTP door serves the semester and course material, not messages, posts, people or raw Stud.IP routes.`);
+  }
 
   // Every option the user set, on the leaf and its ancestors, by its real flags.
   for (const c of cmds) {
