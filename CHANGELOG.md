@@ -4,6 +4,15 @@ All notable changes to ImStudium.
 
 ## [Unreleased]
 
+### Added
+
+- **`imstudium chat`**: ask about your semester in the terminal with your university's AI or a local model, while the tools run on your laptop. Providers `gwdg` (GWDG Chat AI API, default model `qwen3-30b-a3b-instruct-2507`), `kiconnect` (KI:connect.nrw), `ollama` (`qwen3:8b` on this computer), or any OpenAI-compatible endpoint with `--base-url` and `--model`. `--set-key` keeps a provider's key in `~/.config/imstudium/chat/` (0600); `IMSTUDIUM_CHAT_KEY` overrides it. Remote models get the HTTP door's narrower tools, local ones every read-only tool. `imstudium-mcp --chat` runs it without the CLI.
+- **`imstudium setup gwdg`**: ImStudium inside the GWDG Chat AI web page. Chat AI connects to MCP servers from the browser, so the door on `localhost` needs no tunnel; the door now answers Chrome's private network preflight.
+
+### Changed
+
+- **`imstudium setup huggingchat` explains where the pages go and asks once.** Before the tunnel opens it says that pages HuggingChat reads go to Hugging Face and its model providers, outside the university's contract, that German universities mostly hold copying course material into such services is not covered by §60a UrhG, and which commands keep pages at the university or on the laptop. The student types yes once; the answer is kept in `~/.config/imstudium/consent.json` (0600). Without a terminal it needs `--accept-risk`.
+
 ## [0.4.2] - 2026-12-10
 
 Lecture recordings become searchable text: audio and video get a transcript in sections of about two minutes, each headed by its start time, so a search hit cites the minute.

@@ -3,6 +3,7 @@ import { registerApi } from "./api.js";
 import { registerArbeit } from "./arbeit.js";
 import { registerAuth } from "./auth.js";
 import { registerCatalog } from "./catalog.js";
+import { registerChat } from "./chat.js";
 import { registerCommunication } from "./communication.js";
 import { registerConfig } from "./config.js";
 import { registerContent } from "./content.js";
@@ -36,6 +37,7 @@ export const COMMAND_MODULES: Array<(program: Command) => void> = [
   registerContent,
   registerCommunication,
   registerSearch,
+  registerChat,
   registerCourses,
   registerPeople,
   registerSprechstunden,

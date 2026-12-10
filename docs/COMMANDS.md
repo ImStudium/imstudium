@@ -18,7 +18,7 @@ Shared flags mean the same everywhere: `-o, --output <dir>` is the Studium works
 - **Start:** [`onboard`](#imstudium-onboard) · [`init`](#imstudium-init) · [`login`](#imstudium-login) · [`logout`](#imstudium-logout) · [`status`](#imstudium-status) · [`context`](#imstudium-context)
 - **Today and deadlines:** [`today`](#imstudium-today) · [`week`](#imstudium-week) · [`stundenplan`](#imstudium-stundenplan) · [`holidays`](#imstudium-holidays) · [`tasks`](#imstudium-tasks) · [`klausuren`](#imstudium-klausuren)
 - **What's new:** [`changes`](#imstudium-changes) · [`news`](#imstudium-news) · [`inbox`](#imstudium-inbox) · [`outbox`](#imstudium-outbox) · [`message`](#imstudium-message) · [`forum`](#imstudium-forum) · [`blubber`](#imstudium-blubber) · [`feed`](#imstudium-feed)
-- **Material and courses:** [`search`](#imstudium-search) · [`courseware`](#imstudium-courseware) · [`wiki`](#imstudium-wiki) · [`files`](#imstudium-files) · [`courses`](#imstudium-courses) · [`studium`](#imstudium-studium) · [`people`](#imstudium-people) · [`sprechstunden`](#imstudium-sprechstunden) · [`catalog`](#imstudium-catalog)
+- **Material and courses:** [`chat`](#imstudium-chat) · [`search`](#imstudium-search) · [`courseware`](#imstudium-courseware) · [`wiki`](#imstudium-wiki) · [`files`](#imstudium-files) · [`courses`](#imstudium-courses) · [`studium`](#imstudium-studium) · [`people`](#imstudium-people) · [`sprechstunden`](#imstudium-sprechstunden) · [`catalog`](#imstudium-catalog)
 - **Writing and citing:** [`arbeit`](#imstudium-arbeit) · [`quellen`](#imstudium-quellen) · [`zitieren`](#imstudium-zitieren) · [`literatur`](#imstudium-literatur) · [`stile`](#imstudium-stile)
 - **Workspace and sync:** [`semester`](#imstudium-semester) · [`sync`](#imstudium-sync) · [`extract`](#imstudium-extract) · [`formulas`](#imstudium-formulas) · [`index`](#imstudium-index) · [`view`](#imstudium-view) · [`watch`](#imstudium-watch) · [`export`](#imstudium-export)
 - **Stud.IP API and contracts:** [`routes`](#imstudium-routes) · [`api`](#imstudium-api) · [`schema`](#imstudium-schema)
@@ -480,6 +480,25 @@ imstudium feed [options]
 | `-n, --limit <n>` | Newest N (default 50) |
 
 ## Material and courses
+
+### `imstudium chat`
+
+Ask about your semester with your university's AI (GWDG, KI:connect.nrw) or a local model; pages stay with them or on this computer
+
+```
+imstudium chat [question...] [options]
+```
+
+| Argument | |
+|---|---|
+| `[question...]` | One question; without it the chat stays open |
+
+| Option | |
+|---|---|
+| `--provider <id>` | gwdg (default), kiconnect, ollama, or any name with --base-url |
+| `--model <id>` | The model to use (each provider has a default) |
+| `--base-url <url>` | An OpenAI-compatible endpoint: Open WebUI, HAWKI, your own |
+| `--set-key` | Save the provider's API key (0600) and stop |
 
 ### `imstudium search`
 
@@ -1928,6 +1947,19 @@ imstudium setup mcp [options]
 | `--force` | Rewrite MCP config even if identical |
 | `-o, --output <dir>` | Studium workspace path (default: config / IMSTUDIUM_WORKSPACE) |
 
+#### `imstudium setup gwdg`
+
+Use ImStudium in GWDG Chat AI (Academic Cloud): serve the read-only MCP door on this computer for Chat AI's MCP Servers, no tunnel (runs until Ctrl+C)
+
+```
+imstudium setup gwdg [options]
+```
+
+| Option | |
+|---|---|
+| `--port <port>` | Local port of the door (default: `7468`) |
+| `--new-key` | Make a new key |
+
 #### `imstudium setup huggingchat`
 
 Use ImStudium in HuggingChat: serve the read-only MCP door over HTTP, open a tunnel and print the link that adds it (runs until Ctrl+C)
@@ -1941,6 +1973,7 @@ imstudium setup huggingchat [options]
 | `--port <port>` | Local port of the door (default: `7468`) |
 | `--public-url <url>` | Your own tunnel's https address instead of a Cloudflare quick tunnel |
 | `--new-key` | Make a new key, so links given out before stop working |
+| `--accept-risk` | Agree to the notice on where pages go without the prompt (it is shown once either way) |
 
 #### `imstudium setup ocr`
 

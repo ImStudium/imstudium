@@ -327,6 +327,11 @@ async function findFilesRecursive(
 
 async function main() {
   const argv = process.argv.slice(2);
+  if (argv.includes("--chat")) {
+    const { runChat } = await import("./chat.js");
+    await runChat(argv.filter((a) => a !== "--chat"), (local) => createServer({ remote: !local }));
+    return;
+  }
   if (argv.includes("--http")) {
     const { serveHttp, parseHttpArgs } = await import("./http.js");
     await serveHttp(parseHttpArgs(argv), () => createServer({ remote: true }));

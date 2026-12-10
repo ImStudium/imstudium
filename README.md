@@ -299,9 +299,23 @@ MCP is opt-in, and the plugin brings it along. Without the plugin, `imstudium se
 
 It also writes `~/Studium/mcp.json`. The server's main tool is **`imstudium`**, a read-only door to every CLI command: `{"args": ["week", "--next"]}` returns the same JSON as `imstudium --json week --next`. It parses the arguments with the CLI's own command tree and refuses anything that writes or changes where the session goes (`--write`, `--save`, `-o/--output`, `--instance`, `semester start`, `files download`, `login`, `setup`). The workspace tools `studium_overview`, `studium_klausuren`, `studium_course_brief`, `studium_find_materials`, `studium_read_material` and `imstudium_sync_dry_run` stay available; syncing runs only in a terminal (`imstudium sync`).
 
+### Your university's AI
+
+German universities give students free AI under their own contracts. ImStudium works with them, so the pages the model reads stay with your university or on your laptop:
+
+| Service | How | Command |
+|---|---|---|
+| GWDG Chat AI (Academic Cloud) | The Chat AI page connects from your browser to ImStudium on your laptop, no tunnel | `imstudium setup gwdg`, then add `http://localhost:7468/mcp` with the printed key under MCP Servers (Chrome, Edge or Firefox) |
+| GWDG API | A key from the KISSKI LLM Service form | `imstudium chat --provider gwdg --set-key`, then `imstudium chat` |
+| KI:connect.nrw | A key under API-Schlüsselverwaltung, where your university allows it | `imstudium chat --provider kiconnect` |
+| Any OpenAI-compatible endpoint (Münster, KIT, FAU, Frankfurt, Open WebUI, HAWKI with API access) | Its base URL and a key | `imstudium chat --provider uni --base-url https://…/v1 --model <id>` |
+| A model on your laptop | Ollama | `imstudium chat --provider ollama` (default `qwen3:8b`) |
+
+`imstudium chat` asks the model in your terminal and runs the tools on your laptop; give it a question for one answer, or none to keep the chat open. Keys stay in `~/.config/imstudium/chat/` (0600) or come from `IMSTUDIUM_CHAT_KEY`. A university or remote model gets the narrower door described under HuggingChat; a model on your laptop gets every read-only tool. Tool calling depends on the model: on GWDG the default `qwen3-30b-a3b-instruct-2507` handles it.
+
 ### HuggingChat
 
-HuggingChat reaches MCP servers over the web, so ImStudium serves it from your laptop through a tunnel while you study:
+HuggingChat reaches MCP servers over the web, so ImStudium serves it from your laptop through a tunnel while you study. The pages HuggingChat reads go to Hugging Face and its model providers, outside your university's contract, so the command explains this and asks you once before it opens (`--accept-risk` for scripts). Prefer your university's AI where you can:
 
 ```bash
 imstudium setup huggingchat

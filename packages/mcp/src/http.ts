@@ -23,6 +23,10 @@ export interface HttpOptions {
   huggingchat?: boolean;
   /** --public-url: the student's own tunnel; with --huggingchat no quick tunnel is started. */
   publicUrl?: string;
+  /** --accept-risk: agree to the notice without the prompt. */
+  acceptRisk?: boolean;
+  /** --gwdg: print how to add the door to GWDG Chat AI, whose page connects from the browser. */
+  gwdg?: boolean;
 }
 
 export const DEFAULT_PORT = 7468;
@@ -64,7 +68,7 @@ export function parseHttpArgs(argv: string[]): HttpOptions {
   const { key, file } = loadOrCreateKey();
   const publicUrl = value("--public-url");
   if (publicUrl && !/^https:\/\//.test(publicUrl)) throw new Error("--public-url must be an https:// address");
-  return { host, port, key, keyFile: file, huggingchat: argv.includes("--huggingchat"), publicUrl };
+  return { host, port, key, keyFile: file, huggingchat: argv.includes("--huggingchat"), publicUrl, acceptRisk: argv.includes("--accept-risk"), gwdg: argv.includes("--gwdg") };
 }
 
 function same(a: string, b: string): boolean {
@@ -92,6 +96,8 @@ const CORS = {
   "access-control-allow-methods": "GET, POST, DELETE, OPTIONS",
   "access-control-allow-headers": "authorization, content-type, mcp-session-id, mcp-protocol-version, last-event-id",
   "access-control-expose-headers": "mcp-session-id",
+  // Chrome asks before a public page (GWDG Chat AI) reaches a server on this computer.
+  "access-control-allow-private-network": "true",
 };
 
 function send(res: ServerResponse, status: number, body: unknown) {
@@ -150,12 +156,17 @@ export function httpHandler(opts: Pick<HttpOptions, "key">, makeServer: () => Se
 }
 
 export async function serveHttp(opts: HttpOptions, makeServer: () => Server): Promise<void> {
+  if (opts.huggingchat) {
+    const { requireConsent } = await import("./consent.js");
+    await requireConsent({ id: "huggingchat", recipient: "HuggingChat (Hugging Face and the model providers it routes to)" }, { accept: opts.acceptRisk });
+  }
   const http = createHttpServer(httpHandler(opts, makeServer));
   await new Promise<void>((resolve, reject) => {
     http.once("error", reject);
     http.listen(opts.port, opts.host, () => resolve());
   });
   if (opts.huggingchat) return announceHuggingChat(opts);
+  if (opts.gwdg) return announceGwdg(opts);
   const shown = opts.host === "0.0.0.0" || opts.host === "::" ? "localhost" : opts.host;
   const url = `http://${shown}:${opts.port}/mcp`;
   process.stderr.write(
@@ -197,13 +208,38 @@ async function announceHuggingChat(opts: HttpOptions): Promise<void> {
       "",
       "Then pick a model with tools in HuggingChat and ask, for example: \"What is due this week?\" or \"Explain lecture 4 of Statistik with page citations.\"",
       "",
-      "What leaves this computer: the answers to what HuggingChat asks, such as your dates, exams, search hits and the pages of course material it reads.",
-      "They go to Hugging Face and the model provider it picks. Messages, forum posts, member lists and your Stud.IP session never do.",
-      "Course material is licensed for your own study (UrhG §60a): use it for yourself, never share the chat publicly.",
+      "Pages HuggingChat reads go to Hugging Face and its model providers (you agreed to this; consent.json in the key's folder records it).",
       "The link holds the door's key. Keep it to yourself; imstudium-mcp --http --huggingchat --new-key makes a new one.",
       "Stop with Ctrl+C. HuggingChat reaches ImStudium only while this runs.",
       "",
     ].join("\n"),
   );
   process.stdout.write(`${link}\n`);
+}
+
+/**
+ * GWDG Chat AI (chat-ai.academiccloud.de) connects to MCP servers from the
+ * student's browser, so the door on 127.0.0.1 is enough: no tunnel, and the
+ * pages go only to GWDG under the university's Academic Cloud terms.
+ */
+function announceGwdg(opts: HttpOptions): void {
+  const url = `http://localhost:${opts.port}/mcp`;
+  process.stderr.write(
+    [
+      "",
+      "ImStudium is ready for GWDG Chat AI (chat-ai.academiccloud.de). In Chat AI:",
+      "",
+      "  1. Sidebar, MCP Servers, Add MCP server",
+      `  2. URL: ${url}`,
+      "  3. Authorization header: Bearer <the key below>",
+      "  4. In a chat, open GWDG Tools and switch on MCP Servers, then ask: \"What is due this week?\"",
+      "",
+      `Key: ${opts.key}`,
+      "",
+      "Your browser talks to ImStudium on this computer; the pages the model reads go to GWDG under your university's Academic Cloud terms.",
+      "Chrome, Edge and Firefox allow a local server from Chat AI; Safari may block it, so use one of those.",
+      "Stop with Ctrl+C. Chat AI reaches ImStudium only while this runs.",
+      "",
+    ].join("\n"),
+  );
 }

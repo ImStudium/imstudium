@@ -40,6 +40,14 @@ describe("HTTP door", () => {
     expect(b.status).toBe(200);
   });
 
+  it("lets a public page reach it from the browser (GWDG Chat AI)", async () => {
+    const res = await fetch(`${base}/mcp`, { method: "OPTIONS", headers: { origin: "https://chat-ai.academiccloud.de", "access-control-request-private-network": "true" } });
+    expect(res.status).toBe(204);
+    expect(res.headers.get("access-control-allow-origin")).toBe("*");
+    expect(res.headers.get("access-control-allow-private-network")).toBe("true");
+    expect(res.headers.get("access-control-allow-headers")).toMatch(/authorization/);
+  });
+
   it("lists only the remote tools", async () => {
     const res = await rpc(`${base}/mcp/${KEY}`, { jsonrpc: "2.0", id: 2, method: "tools/list", params: {} });
     const names = ((await res.json()) as { result: { tools: { name: string }[] } }).result.tools.map((t) => t.name);

@@ -49,6 +49,9 @@ Commands:
                                                  comments, or your stream
   feed [options]                                 What happened in your courses: Stud.IP's activity
                                                  stream, newest first
+  chat [options] [question...]                   Ask about your semester with your university's AI
+                                                 (GWDG, KI:connect.nrw) or a local model; pages stay
+                                                 with them or on this computer
   search [options] <query...>                    Ranked search across slides, scripts, news, forum,
                                                  courseware and wiki — offline
   courseware|cw [options] [course]               Courseware (Lernmaterial): units, page outline;
@@ -358,6 +361,22 @@ Options:
   --course <name>  Only this course: title fragment, shortcut, slug, number or id
   -n, --limit <n>  Newest N (default 50)
   -h, --help       display help for command
+
+### imstudium chat
+Usage: imstudium chat [options] [question...]
+
+Ask about your semester with your university's AI (GWDG, KI:connect.nrw) or a local model; pages
+stay with them or on this computer
+
+Arguments:
+  question          One question; without it the chat stays open
+
+Options:
+  --provider <id>   gwdg (default), kiconnect, ollama, or any name with --base-url
+  --model <id>      The model to use (each provider has a default)
+  --base-url <url>  An OpenAI-compatible endpoint: Open WebUI, HAWKI, your own
+  --set-key         Save the provider's API key (0600) and stop
+  -h, --help        display help for command
 
 ### imstudium search
 Usage: imstudium search [options] <query...>
@@ -1396,6 +1415,9 @@ Commands:
   skills [options]       Install or refresh the bundled agent skills
   workflows [options]    Install or refresh agent workflows / slash commands
   mcp [options]          Register the imstudium MCP server with your agents (opt-in)
+  gwdg [options]         Use ImStudium in GWDG Chat AI (Academic Cloud): serve the read-only MCP
+                         door on this computer for Chat AI's MCP Servers, no tunnel (runs until
+                         Ctrl+C)
   huggingchat [options]  Use ImStudium in HuggingChat: serve the read-only MCP door over HTTP, open
                          a tunnel and print the link that adds it (runs until Ctrl+C)
   ocr [options]          Install on-device OCR for scanned pages and photos: pinned,
@@ -1450,6 +1472,17 @@ Options:
   -o, --output <dir>  Studium workspace path (default: config / IMSTUDIUM_WORKSPACE)
   -h, --help          display help for command
 
+### imstudium setup gwdg
+Usage: imstudium setup gwdg [options]
+
+Use ImStudium in GWDG Chat AI (Academic Cloud): serve the read-only MCP door on this computer for
+Chat AI's MCP Servers, no tunnel (runs until Ctrl+C)
+
+Options:
+  --port <port>  Local port of the door (default: "7468")
+  --new-key      Make a new key
+  -h, --help     display help for command
+
 ### imstudium setup huggingchat
 Usage: imstudium setup huggingchat [options]
 
@@ -1460,6 +1493,8 @@ Options:
   --port <port>       Local port of the door (default: "7468")
   --public-url <url>  Your own tunnel's https address instead of a Cloudflare quick tunnel
   --new-key           Make a new key, so links given out before stop working
+  --accept-risk       Agree to the notice on where pages go without the prompt (it is shown once
+                      either way)
   -h, --help          display help for command
 
 ### imstudium setup ocr
