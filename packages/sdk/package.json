@@ -1,6 +1,6 @@
 {
   "name": "@imstudium/sdk",
-  "version": "0.4.1",
+  "version": "0.4.2",
   "description": "ImStudium for Stud.IP: the imstudium CLI, the imstudium-mcp server and the SDK in one package",
   "license": "MIT",
   "type": "module",
@@ -60,7 +60,7 @@
     "playwright": "^1.64.1"
   },
   "devDependencies": {
-    "@imstudium/contract": "^0.4.1",
+    "@imstudium/contract": "^0.4.2",
     "@types/node": "^24",
     "tsup": "^8.5.0",
     "typescript": "^6.0.2",

@@ -4,6 +4,8 @@ All notable changes to ImStudium.
 
 ## [Unreleased]
 
+## [0.4.2] - 2026-12-10
+
 Lecture recordings become searchable text: audio and video get a transcript in sections of about two minutes, each headed by its start time, so a search hit cites the minute.
 
 ### Added
