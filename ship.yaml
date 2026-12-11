@@ -1,15 +1,8 @@
-# AUVY Ship's check (imserver docs/SHIP.md, D-286), imported from .github/workflows by imserver ship import.
-# shadow: true checks beside GitHub Actions, and every gate still reads GitHub; delete the line to move onto Ship.
+# AUVY Ship verification config (imserver docs/SHIP.md, D-374 / D-375).
 # Not imported:
 #   release.yml release: deploys or publishes
-shadow: true
 env:
   RUNNER_TEMP: /tmp
-  GITHUB_WORKSPACE: /src
-  GITHUB_OUTPUT: /tmp/github-output
-  GITHUB_ENV: /tmp/github-env
-  GITHUB_PATH: /tmp/github-path
-  GITHUB_STEP_SUMMARY: /tmp/github-step-summary
   CI: "true"
 steps:
   ci-validate:
